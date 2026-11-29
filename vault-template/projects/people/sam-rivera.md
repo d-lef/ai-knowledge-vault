@@ -1,4 +1,6 @@
+---
 project: people
+---
 
 # Sam Rivera
 

@@ -1,6 +1,8 @@
+---
 project: family-documents
-state: area
 access: edit
+status: area
+---
 
 # Family documents
 

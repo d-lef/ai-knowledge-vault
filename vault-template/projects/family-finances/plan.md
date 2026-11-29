@@ -1,4 +1,6 @@
+---
 project: family-finances
+---
 
 # Plan
 

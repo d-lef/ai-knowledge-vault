@@ -56,7 +56,7 @@ old name finds it. Never leave a stub or pointer file behind.
 ## Areas versus projects
 
 A project has an end; an area is the same kind of object with no end. Both keep
-their notes under `projects/`, in a file that opens with `project: <id>`.
+their notes under `projects/`, in a file whose front matter carries `project: <id>`.
 
 Before writing, ask one question: **will this still be true when the thing the
 owner is working on is finished?**
@@ -109,7 +109,7 @@ load-bearing**: a parked disagreement is not a consensus.
 
 1. **Small, dense, well titled.** Retrieval happens by reading, so a good
    heading is worth more than a good index.
-2. **A new file opens with its `project:` line, then its title**, `# <name>`.
+2. **A new file opens with its front matter, then its title**, `# <name>`.
    **A folder says how its files are kept** in its main file or its
    `README.md`; read it before adding a file there.
 3. **Append inside the existing section** on a topic. A second section on a
@@ -184,14 +184,14 @@ Each surface knows which user it serves. Every file has an owner:
   where the file is shared for editing (`access: edit`).
 - **`access: closed`**: only the owner sees it. Not listed, not found, not read
   (a gift list, a surprise).
-- **Written at the top**, beside `project:` and `was:`: `owner: <user>` and
-  `access: read | edit | closed`. No `access:` line means `read`.
-- **A file without these lines takes its folder's main file's rule** (else the
+- **Written in the front matter**, beside `project` and `status`: `owner: <user>`
+  and `access: read | edit | closed`. No `access` means `read`.
+- **A file without these fields takes its folder's main file's rule** (else the
   folder's `README.md`, walking up; else the vault's default owner and `read`).
   So `projects/partner/partner.md` with `owner: partner` makes the whole folder
   the partner's, and `projects/people/people.md` with `access: edit` shares every
   person.
-- **Only the owner changes `owner:` or `access:`.** A new file is born with its
+- **Only the owner changes `owner` or `access`.** A new file is born with its
   maker as owner.
 - If you may not write a file, tell your user so and write in one of their own
   files instead.

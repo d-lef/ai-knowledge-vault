@@ -1,5 +1,7 @@
+---
 project: me
-state: area
+status: area
+---
 
 # Me
 

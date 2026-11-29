@@ -203,17 +203,17 @@ without it.
   file in the person's area, not a setting in one assistant, so every surface
   follows the same one.
 - **Owners and access for a shared vault.** Two people, one repository: every
-  file has an `owner:`; everyone reads, the owner writes, `access: edit` shares
+  file has an `owner`; everyone reads, the owner writes, `access: edit` shares
   a file for writing, `access: closed` hides it (a gift list). A file without
-  the lines takes its folder's rule. Each person's AI talks to them in their
+  these fields takes its folder's rule. Each person's AI talks to them in their
   language and writes each file in its owner's. Every read and write is logged.
   Separate repositories per person were tried first and dropped: the point is
   that both AIs see the family's shared context.
-- **Notes joined to a task system.** Every file opens with a `project:` line;
+- **Notes joined to a task system.** Every file's front matter names its `project`;
   a project and an area are one kind of object (an area is a project with no
   end). The notes hold what is true; the task system holds what is undone,
-  never lines in the notes. Status is a line, not a folder, and a renamed file
-  keeps its old names on a `was:` line so nothing that points at it breaks.
+  never lines in the notes. Status is a field, not a folder, and a renamed file
+  keeps its old names in a `was` field so nothing that points at it breaks.
 - **Instructions live with the data.** A ledger carries its own entry shape and
   schema; a folder says how its files are kept in its main file. Every surface
   sees them, not only the one bot whose prompt held them.

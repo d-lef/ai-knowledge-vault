@@ -1,4 +1,6 @@
+---
 project: health
+---
 
 # How the AI reasons about my health
 

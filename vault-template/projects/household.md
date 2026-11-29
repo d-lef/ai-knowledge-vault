@@ -1,6 +1,8 @@
+---
 project: household
-state: area
 access: edit
+status: area
+---
 
 # Household
 

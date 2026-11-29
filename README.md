@@ -1,76 +1,90 @@
 # LifeOS starter
 
-**One memory for every AI you use.**
+**A knowledge container with no interface.** You never open an app, make a
+page, tag a note or reorganise a folder. You talk to your AI, and it files what
+you tell it, finds it when it's needed and keeps it current.
 
-You talk to Claude on your phone, in the desktop app, in Claude Code, maybe to a
-bot in Telegram. Each one starts every conversation knowing nothing about you.
-You explain again where you live, who your partner is, what you already read,
-what your doctor said last month. The AI reasons well, and the reasoning is
-gone when the chat ends.
+## The problem
 
-LifeOS fixes that with something very plain: **a private git repository of
-markdown files that every AI reads before it answers and writes to when it
-learns something durable.** The goal is simple to say: *my AI should know
-everything about me, in any chat, on any device.*
+Every AI starts from zero. Claude on the phone, in the desktop app, in Claude
+Code and in a Telegram bot each began every conversation knowing nothing about
+me. I kept explaining where I live, what I'd already read, what my doctor said
+last month. The reasoning was good, and it was gone when the chat ended.
 
-This repository is a starter kit: the method, an empty vault you can copy, a
-description of the two tools that connect an AI to it, and one working MCP
-server (Telegram) that shows how a LifeOS-connected tool is built.
+Note apps were meant to solve the remembering, but they make you do the filing.
+Notion, Obsidian and Google Docs all want you to pick a page, a folder or a tag
+and to tidy it all later. I never kept up with that, and I don't know many
+people who do.
 
-## The method in plain words
+## What it gives you
 
-- **The vault is plain files.** Markdown in a git repository. No database, no
-  embeddings, no AI inside the store. You can read it, edit it by hand, diff
-  it, and open it in Obsidian. Every write is a commit, so every mistake can be
-  rolled back.
-- **The AI maintains it, during normal conversation.** You never "update your
-  system". When you state a preference, correct the AI, or reach a conclusion,
-  the AI writes it down. Corrections are the most valuable writes.
-- **One file is read first, always.** Your profile, `projects/me/me.md`, says
-  who you are and how to work with you, in a few hundred words. Every surface
-  loads it into every conversation. Everything else is read when needed.
-- **Everything is a project or an area** (PARA, simplified: open loops, areas,
-  archive). A project has an end; an area is the same object with no end (you,
-  the household, health, money). The status is a `state:` line, not a folder.
-  Every notes file sits under `projects/` and opens with a `project:` line that
-  joins it to its object. Only `README.md` and `AGENTS.md` sit at the top.
-- **Old names keep working.** A renamed file lists its old names on a `was:`
-  line, and the tools find it by them. No stub files.
-- **You are an area too.** Your profile, taste, work and skills sit in
-  `projects/me/`; a partner sharing the vault has their own folder.
-- **People are an area**, `projects/people/`, one file each. Birthdays are
-  stored as `date_of_birth:`; ages are computed when the file is read, never
-  stored. Nothing that can be derived is stored.
-- **Facts carry their provenance.** *(direct)* is what you said; *(inferred)* is
-  what an AI concluded; each with an `as_of` date. Old facts are struck through,
-  never deleted, because how a fact changed is often the useful part.
-- **Lists of items are ledgers with a schema.** Books read, lab results,
-  medications: a markdown file with a fenced `schema` block that the write tool
-  enforces, so an AI cannot invent a field or a value.
-- **Reads never dead-end.** A miss returns the menu of everything there is, so
-  the AI picks the right file instead of giving up.
-- **Skills are files in your area.** "How to write as me", "how to plan a
-  trip", "how to prepare an office visit": checklists in `projects/me/`, listed in `working-with-me.md`, that any
-  AI loads before that kind of task.
-- **Health is an area with a method.** A file that tells the AI how to reason
-  about your health (protocols, a challenger pass, red flags), and three
-  ledgers: what was measured, what doctors concluded, what you took.
-- **Files live on your drive, not in the vault.** Photos and PDFs go in the
-  object's folder on a cloud drive; the vault is markdown only (its
-  `.gitignore` admits nothing else), and the notes say what each file is.
-- **Two people can share one vault.** Every file has an owner (`owner:` line).
-  Everyone reads everything; the owner writes; the other person writes only
-  where it is shared for editing (`access: edit`); a closed file (a gift list)
-  is seen only by its owner. A file without these lines takes its folder's rule.
-- **Every read and write is logged.** Writes are git commits authored by the
-  surface; reads go to an access log kept outside the repository.
+- No interface. You talk; the AI files, finds and tidies.
+- No manual upkeep. You can open any file, you just never have to.
+- Plain files you own: markdown in a private git repository, no vendor and no
+  database.
+- One memory for every AI and every device: the phone, the desktop, Claude
+  Code, a bot.
+- Shareable with a partner: one vault, every file with an owner, and a gift
+  list only its owner can see.
+- Nothing is lost. Every change is a git commit, and an outdated fact is struck
+  through rather than deleted.
 
-The full method is in [docs/method.md](docs/method.md); what it is used for
-day to day (health, documents and forms, office visits, family finances,
-writing as you, recommendations, trips, a shared household) is in
-[docs/use-cases.md](docs/use-cases.md); why plain markdown and not a vector
-store, a graph or an agent-memory framework is in
-[docs/memory-research.md](docs/memory-research.md).
+It replaces Notion, Obsidian, Google Docs and the hours they ask for, for any
+kind of knowledge, not just notes about yourself.
+
+## Before and after
+
+Filling in a form. Before: you find your passport and type its number, dates
+and your address into yet another visa form. After: "fill this in for both of
+us", and the AI does it in the browser from your documents file.
+
+A doctor who remembers. Before: every new doctor and every new chat hears your
+history from scratch, from memory. After: an AI that knows every lab result and
+what each doctor concluded, and says which is a measurement and which is an
+opinion.
+
+One number for money. Before: a budget app, a spreadsheet and two chats give
+three different year-end figures. After: one forecast, computed by code from
+your plan and your bank, and every AI quotes the same one.
+
+## What this repository is
+
+This is my own working setup, shared as it is. Some of it fits my life only:
+Telegram is where I talk to people, Zenmoney is where our family budget lives,
+and the games catalogue is how my partner and I pick what to play. Those tools
+are examples of what you can connect to the memory, not parts you need. Take
+what fits, leave the rest, and build your own. The method is the part that
+carries over, and I hope it makes someone's life a bit easier, the way it did
+mine.
+
+## How it works
+
+- **The vault is plain markdown in git.** No database, no embeddings, no AI
+  inside the store. Every write is a commit, so every mistake can be rolled
+  back.
+- **The AI keeps it during normal conversation.** When you state a preference,
+  correct the AI or reach a conclusion, it writes it down. Corrections are the
+  most valuable writes.
+- **One file is read first, always**: your profile, `projects/me/me.md`, a few
+  hundred words on who you are and how to work with you. Everything else is
+  read when needed, and a read that misses returns the list of everything
+  there is, so the AI never gives up.
+- **Facts carry where they came from and when**: what you said, what an AI
+  concluded, each with a date.
+- **Lists are tables the AI can't break.** Books read, lab results,
+  medications: each file declares its fields, and the write tool refuses an
+  entry that doesn't fit.
+- **Skills are files too.** "How to write as me", "how to plan a trip": any AI
+  reads the file before that kind of task, so every surface follows the same
+  rules.
+- **Photos and scans live on your drive.** The vault is text only; the notes
+  say what each file is and what in it matters.
+
+The full method is in [docs/method.md](docs/method.md): projects and areas,
+file headers and owners, ledgers and their schemas, and the rest. What it's
+used for day to day is in [docs/use-cases.md](docs/use-cases.md). Why plain
+markdown and not a vector store, a knowledge graph or an agent-memory
+framework is in [docs/memory-research.md](docs/memory-research.md).
 
 ## What is in this repository
 

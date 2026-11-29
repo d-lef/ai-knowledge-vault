@@ -1,6 +1,8 @@
+---
 project: travel
-state: area
 access: edit
+status: area
+---
 
 # Travel
 

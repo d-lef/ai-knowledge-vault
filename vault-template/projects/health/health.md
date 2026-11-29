@@ -1,5 +1,7 @@
+---
 project: health
-state: area
+status: area
+---
 
 # Health
 

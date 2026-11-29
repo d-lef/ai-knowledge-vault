@@ -1,6 +1,8 @@
+---
 project: partner
-state: area
 owner: partner
+status: area
+---
 
 # Alex
 

@@ -1,6 +1,8 @@
+---
 project: people
-state: area
 access: edit
+status: area
+---
 
 # People
 

@@ -112,9 +112,9 @@ PARA usually means Projects, Areas, Resources, Archive. LifeOS uses three:
 - **The object has three things, whatever its status**: its actions (in the
   task system), its notes (in the vault), its files (in a folder on the drive).
   The same name joins all three.
-- **The status is a line in the notes**: `state: open`, `state: area` or
-  `state: archived`. If you run a task system, it holds the status and the
-  vault reads it from there; the `state:` line is for a vault without one.
+- **The status is a field in the notes' front matter**: `status: open`,
+  `status: area` or `status: archived`. If you run a task system, it holds the
+  status and the tools keep the field in step with it.
   **Status is not in the path**: the notes never move when a project becomes
   an area or is archived, so nothing that mentions them breaks.
 - **A project is never the child of an area.** They sit at the same level.
@@ -141,32 +141,35 @@ PARA usually means Projects, Areas, Resources, Archive. LifeOS uses three:
   the right area, the status becomes archived, and the notes stay where they
   are. They are the record for next time.
 
-### Notes are joined by a `project:` line
+### Notes are joined by their front matter
 
-Every notes file opens with a few `key: value` lines, then a blank line, then
-its `# title`:
+Every notes file opens with YAML front matter between `---` lines, then its
+`# title`. The fields, in this order: `project`, `owner`, `access`, `status`,
+`was` (only the ones that apply):
 
 ```
+---
 project: trip-to-lisbon
-state: open
+status: open
 was: 2027-03-lisbon-city-break
+---
 
 # Trip to Lisbon
 ```
 
-- `project:` is the object's id in your task system, or a short slug if you
-  have none. That line is the whole join; no table, no folder convention.
+- `project` is the object's id in your task system, or a short slug if you
+  have none. That field is the whole join; no table, no folder convention.
 - **One object, one file**: `projects/<name>.md`. An object that needs a second
   file (a ledger, a plan, a skill) becomes a folder whose main file has the
   folder's name, `projects/health/health.md` beside `projects/health/records.md`.
-  Every file in the folder opens with the same `project:` line.
+  Every file in the folder carries the same `project`.
 - **An area gets notes exactly as a project does**: on the first write.
 - The object's name, when you have a task system, is looked up from it at read
   time, not stored.
 
 ### `was:` keeps old names working
 
-When a file is renamed or moved, its old names go on a `was:` line
+When a file is renamed or moved, its old names go in its `was` field
 (comma-separated). The read and write tools match it, so an AI or a note that
 still says the old name reaches the new file. No stub file, no pointer file,
 no redirect: one line in the file itself.
@@ -277,7 +280,7 @@ People are an area, `projects/people/`: its main file `people.md` says how
 person files are kept, and each person has one file beside it. Family,
 friends, colleagues, your barber: anyone you need to remember something about.
 
-- A person file opens with `project: people`, then `# <the name you use for
+- A person file carries `project: people` in its front matter, then `# <the name you use for
   them>` and **one line saying who they are to you**. That line is what the
   list of people shows, so an AI knows who exists without opening every file.
 - Every other fact (email, phone, address, what they like) is a bullet in their
@@ -304,8 +307,8 @@ friends, colleagues, your barber: anyone you need to remember something about.
 
 - **Small, dense, well titled.** Retrieval happens by reading; a good heading is
   worth more than a good index.
-- **A new file opens with its `project:` line and its title**, `# <name>`. The
-  tool refuses one that does not.
+- **A new file opens with its front matter and its title**, `# <name>`. The
+  tool writes the front matter and refuses a file with no title.
 - **Append inside the existing section** on a topic rather than starting a
   second one. A second section on a topic the file already covers is the most
   common mistake.
@@ -369,14 +372,16 @@ shared projects. The rule is the one every file system has:
 - **A closed file** is seen only by its owner: not listed, not found by search,
   not read. For surprises and gifts. A project whose notes are closed is left
   out of the project list too, since its name alone can give it away.
-- **Written in the file**: `owner:` and `access:` lines at the top, beside
-  `project:` and `was:`. `access` is `read` (the default, so usually absent),
+- **Written in the file**: `owner` and `access` in its front matter, beside
+  `project` and `status`. `access` is `read` (the default, so usually absent),
   `edit` or `closed`.
 
   ```
+  ---
   project: partner
-  state: area
   owner: partner
+  status: area
+  ---
 
   # Alex
   ```
@@ -387,7 +392,7 @@ shared projects. The rule is the one every file system has:
   every file in that folder the partner's, and `projects/people/people.md` with
   `access: edit` shares every person file.
 - **Only the owner changes who may do what**, through a share tool. A write
-  cannot change the `owner:` or `access:` lines unless the writer owns the file.
+  cannot change `owner` or `access` unless the writer owns the file.
 - **A new file is born with its maker as owner.**
 - **Each surface knows who it is**: one configured user per connector.
 - **Language**: a file is written in its owner's language; the other person's

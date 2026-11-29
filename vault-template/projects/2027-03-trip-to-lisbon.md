@@ -1,6 +1,8 @@
+---
 project: trip-to-lisbon
-state: open
+status: open
 was: 2027-03-lisbon-city-break
+---
 
 # Trip to Lisbon
 

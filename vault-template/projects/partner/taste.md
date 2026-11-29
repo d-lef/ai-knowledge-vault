@@ -1,9 +1,11 @@
+---
 project: partner
+---
 
 # Taste
 
-Alex's standing preferences. *(Fictional example.)* This file has no `owner:`
-line, so it takes the rule of the folder's main file, `partner.md`: Alex owns
+Alex's standing preferences. *(Fictional example.)* This file has no `owner`
+field, so it takes the rule of the folder's main file, `partner.md`: Alex owns
 it, and my AI may read it but not write it.
 
 ## Films and series

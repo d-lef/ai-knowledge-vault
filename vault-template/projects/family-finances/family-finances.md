@@ -1,6 +1,8 @@
+---
 project: family-finances
-state: area
 access: edit
+status: area
+---
 
 # Family finances
 

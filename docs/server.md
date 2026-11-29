@@ -109,7 +109,7 @@ level. A missing section is refused with the list of headings the file has.
   learns the shape before the file exists in the wrong one.
 - **Every file outside the top-level system files is born from an object**
   (`area='project:<id>'` or `project:<id>/<name>`), which writes the
-  `project: <id>` line. A hand-typed path would create notes that belong to
+  front matter with `project: <id>`. A hand-typed path would create notes that belong to
   nothing. Nothing new is created at the top level.
 - **Schema.** If the file has a fenced `schema` block, every entry this write
   adds or changes is checked: required fields present, listed values only, no
@@ -118,7 +118,7 @@ level. A missing section is refused with the list of headings the file has.
 - **Access.** A write to a file the writer may not write is refused, naming the
   owner and saying the owner can share it. A closed file is treated as not
   existing.
-- **Ownership lines.** Only the owner may change `owner:` or `access:`.
+- **Ownership fields.** Only the owner may change `owner` or `access`.
 - **Empty content** is refused.
 
 **On success:** the file is written, the change committed and pushed, and the
@@ -149,17 +149,16 @@ free_text_field:
 Sets who may do what with a file or a project's notes.
 
 - `level`: `read` (default: everyone reads, the owner writes; removes the
-  `access:` line), `edit` (everyone reads and writes), `closed` (only the owner
+  `access` field), `edit` (everyone reads and writes), `closed` (only the owner
   sees it).
 - Only the owner may call it; anyone else is refused, naming the owner.
-- Written as the `access:` line at the top of the file, committed and logged.
+- Written as the `access` field in the file's front matter, committed and logged.
 - A folder's main file or `README.md` decides for the files in that folder that
   say nothing themselves.
 
 ### Resolving a file's rule
 
-1. The file's own `owner:` and `access:` lines (the `key: value` lines it opens
-   with).
+1. The file's own `owner` and `access` (in its front matter).
 2. Else the folder's main file (`<folder>/<folder>.md`), else the folder's
    `README.md`, walking up to the root. So `projects/partner/partner.md` with
    `owner: partner` gives every file in `projects/partner/` to the partner.
