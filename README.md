@@ -83,6 +83,14 @@ store, a graph or an agent-memory framework is in
 | [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, taste and its ledger, skills: writing as you, planning a trip, an office visit), a partner's area, people, shared areas (household, travel, family documents, family finances), a health area with its method and three ledgers, an example project. Fictional data only |
 | [tools/telegram-mcp/](tools/telegram-mcp/) | A remote MCP server that gives Claude your own Telegram account, built to sit beside a LifeOS vault |
 
+### Tools
+
+Standalone tools, each with its own README and tests ([tools/README.md](tools/README.md) lists what comes later):
+
+- [tools/telegram-mcp/](tools/telegram-mcp/) — Claude on your own Telegram account, as a remote MCP server.
+- [tools/finance-engine/](tools/finance-engine/) — family finance on Zenmoney: the plan as markdown, one deterministic year-end forecast, can-we-afford, budget months.
+- [tools/games-catalogue/](tools/games-catalogue/) — every game on the UK PlayStation Store and Steam with reviews, tags, Steam Deck status and tonight's prices.
+
 A standalone knowledge MCP server is planned. The original one is part of a
 larger personal system (it also serves a task manager), so this first version
 describes its contract instead of shipping it.
