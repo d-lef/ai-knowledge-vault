@@ -43,8 +43,9 @@ CREATE TABLE IF NOT EXISTS offer (
     platforms    TEXT,
     rating       REAL,
     ratings      INTEGER,
-    ru_text      INTEGER,
-    ru_voice     INTEGER,
+    lang_text    TEXT,
+    lang_voice   TEXT,
+    lang_subtitles TEXT,
     deck         INTEGER,
     release_date TEXT,
     concept_id   TEXT,
@@ -128,8 +129,32 @@ def connect() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
     conn.execute("PRAGMA busy_timeout=30000")    # the nightly sync and a live check can meet
+    _reshape(conn)
     conn.executescript(SCHEMA)
     return conn
+
+
+def _reshape(conn) -> None:
+    """Bring a file made by an older version of SCHEMA to today's columns, before
+    SCHEMA's indexes are made on them: a
+    column SCHEMA has gained is added (empty, so unknown until the next read), one
+    it has lost is dropped. Prices and offers are kept."""
+    want = sqlite3.connect(":memory:")
+    want.executescript(SCHEMA)
+    for (table,) in want.execute("SELECT name FROM sqlite_master WHERE type = 'table'"):
+        cols = {r[1]: r[2] for r in want.execute(f"PRAGMA table_info({table})")}
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if not have:
+            continue        # not made yet: SCHEMA makes it whole
+        for col in cols.keys() - have:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {cols[col]}")
+        for col in have - cols.keys():
+            try:
+                conn.execute(f"ALTER TABLE {table} DROP COLUMN {col}")
+            except sqlite3.OperationalError:
+                pass        # an older SQLite, or a column an index holds: left, and unused
+    want.close()
+    conn.commit()
 
 
 def put_offer(conn, store: str, product_id: str, name: str, now: int, **fields) -> int:

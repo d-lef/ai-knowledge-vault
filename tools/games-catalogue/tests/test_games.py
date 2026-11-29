@@ -99,21 +99,43 @@ psn.fetch_json = real_fetch
 item = dict(success=1, type=0, appid=10, name="Stray", visible=True,
             reviews=dict(summary_filtered=dict(review_count=158160, percent_positive=97)),
             platforms=dict(steam_deck_compat_category=3),
-            supported_languages=[dict(elanguage=0, supported=True, full_audio=True), dict(elanguage=8, supported=True, subtitles=True)],
+            supported_languages=[dict(elanguage=0, supported=True, full_audio=True), dict(elanguage=8, supported=True, subtitles=True),
+                                 dict(elanguage=10, subtitles=True), dict(elanguage=999, supported=True)],
             release=dict(steam_release_date=1658188800), tags=[dict(tagid=1, weight=900), dict(tagid=2, weight=500)],
             best_purchase_option=dict(final_price_in_cents="1199", original_price_in_cents="2399",
                                       active_discounts=[dict(discount_end_date=1792688400)]),
             basic_info=dict(short_description="A cat."))
 g = steam.parse(item)
-check("a Steam item is read", (g["rating"], g["ratings"], g["deck"], g["ru_text"], g["ru_voice"], g["release_date"],
-                               g["price"]) == (97, 158160, 3, 1, 0, "2022-07-19", (2399, 1199, None, 1792688400)), g)
+check("a Steam item is read", (g["rating"], g["ratings"], g["deck"], g["release_date"],
+                               g["price"]) == (97, 158160, 3, "2022-07-19", (2399, 1199, None, 1792688400)), g)
+check("every language Steam lists is kept, by kind: interface or subtitles, subtitles, voice",
+      (g["lang_text"], g["lang_subtitles"], g["lang_voice"]) == (",en,ja,ru,", ",ja,ru,", ",en,"), g)
+check("no language list on Steam is unknown, not none",
+      steam.parse({**item, "supported_languages": []})["lang_text"] is None)
+check("a PlayStation page's languages are its own lists; a list it leaves empty stays unknown",
+      psn.languages({"screenLanguages": ["en", "pt-BR", "ru"], "spokenLanguages": []}) == {"lang_text": ",en,pt-br,ru,"}
+      and psn.languages({}) == {})
+
+# --- naming a language --------------------------------------------------------------
+from games import languages
+check("a language is named by name or code", [languages.resolve(x) for x in ("German", "de", "JA", "Brazilian Portuguese")]
+      == ["de", "de", "ja", "pt-br"])
+check("a code without a region matches every region of it, and unknown stays unknown",
+      languages.has(",en,pt-br,", "pt") is True and languages.has(",en,pt-br,", "pt-br") is True
+      and languages.has(",en,pt,", "pt-br") is False and languages.has(None, "en") is None)
+try:
+    languages.resolve("Germn"); bad = ""
+except ValueError as e:
+    bad = str(e)
+check("a language that does not exist names the nearest", "German" in bad, bad)
 check("what is not a game is skipped", steam.parse({**item, "type": 4}) is None and steam.parse({**item, "success": 2}) is None)
 check("no discount, no end date", steam.parse({**item, "best_purchase_option": dict(final_price_in_cents="2399")})["price"] == (2399, 2399, None, None))
 
 # --- a small world ----------------------------------------------------------------
-def sg(appid, name, tags=(), rating=90, ratings=1000, price=(2000, 2000, None, None), deck=3, ru=(1, 0), year="2022"):
+def sg(appid, name, tags=(), rating=90, ratings=1000, price=(2000, 2000, None, None), deck=3,
+       langs=(",en,ru,", ",en,", ",ru,"), year="2022"):
     return dict(appid=appid, name=name, description=None, rating=rating, ratings=ratings, deck=deck,
-                ru_text=ru[0], ru_voice=ru[1], release_date=f"{year}-01-01", tags=[(t, 100 - i) for i, t in enumerate(tags)], price=price)
+                lang_text=langs[0], lang_voice=langs[1], lang_subtitles=langs[2], release_date=f"{year}-01-01", tags=[(t, 100 - i) for i, t in enumerate(tags)], price=price)
 def pr(pid, name, price, edition="FULL_GAME", platforms="PS5"):
     return dict(product_id=pid, name=name, edition=edition, platforms=platforms, price=price)
 def con(name, *product_ids, platforms=("PS5",)):
@@ -139,7 +161,8 @@ def night(n, steam_games, psn_rows, concepts, ok_run=True):
 
 STEAM1 = [
     sg(10, "Stray", [STORY], rating=97, ratings=158000, price=(2399, 1199, None, T0 + 9 * DAY)),
-    sg(11, "Dark Thing", [HORROR, STORY], rating=92, ratings=4000, price=(1500, 500, None, None)),
+    sg(11, "Dark Thing", [HORROR, STORY], rating=92, ratings=4000, price=(1500, 500, None, None),
+       langs=(",de,en,", ",de,en,", ",de,")),
     sg(12, "Party Quest", [JRPG], rating=88, ratings=900),
     sg(22, "Wont Run", [STORY], ratings=3000, deck=1), sg(23, "Never Tested", [STORY], ratings=3000, deck=0),
     sg(24, "Story With Puzzles", [STORY, 4, 5, 6, 7, PUZZLE], ratings=2000), sg(25, "Pure Puzzle", [PUZZLE, STORY], ratings=2000),
@@ -229,10 +252,27 @@ check("a tag that does not exist names the nearest", "NOT DONE" in refused and "
 check("by rating, a handful of reviews does not come first",
       titles(platform="deck", sort="rating")[0] == "Stray" and titles(platform="deck", sort="rating").index("Tiny Indie") > 3,
       titles(platform="deck", sort="rating"))
-found = query.search(conn, platform="ps5", russian="text")
-check("Steam's Russian is never a PlayStation game's: unread pages are unknown, and counted",
-      found["total"] == 0 and found["unread"] == 9, found)
-check("on Steam, Steam's own answer", "Stray" in titles(platform="deck", russian="text") and titles(platform="deck", russian="voice") == [])
+found = query.search(conn, platform="ps5", language="Russian")
+check("Steam's languages are never a PlayStation game's: unread pages are unknown, and counted",
+      found["total"] == 0 and found["language_unknown"] == 9, found)
+check("on Steam, Steam's own answer, for any language",
+      "Stray" in titles(platform="deck", language="ru") and titles(platform="deck", language="ru", language_as="voice") == []
+      and titles(platform="deck", language="German") == ["Dark Thing"]
+      and titles(platform="deck", language="de", language_as="voice") == ["Dark Thing"]
+      and titles(platform="deck", language="Japanese") == [])
+check("subtitles are Steam's own distinction",
+      "Stray" in titles(platform="deck", language="ru", language_as="subtitles")
+      and titles(platform="deck", language="en", language_as="subtitles") == [])
+for bad_ask in (dict(platform="ps5", language="de", language_as="subtitles"), dict(language="Klingonese"),
+                dict(language="de", language_as="sung")):
+    try:
+        query.search(conn, **bad_ask); refused = ""
+    except query.Refused as e:
+        refused = str(e)
+    check(f"refused, saying what to ask instead: {bad_ask}", refused.startswith("NOT DONE"), refused)
+found = query.search(conn, language="German", text="stray")
+check("on any platform, a store that has not said is counted, not taken for no",
+      found["total"] == 0 and found["language_unknown"] == 1, found)
 check("deck status", titles(platform="deck", deck="verified", text="stray") == ["Stray"])
 
 def led(title, verdict="loved", series=False, hide=True):
@@ -264,7 +304,7 @@ check("a game is found by the name of the work", [g["title"] for g in query.find
 hid_page = dict(name="Hidden Classic", default_product="EP-HID", pegi="18,violence", genres="Adventure", players="1",
                 release_date="2018-10-25", description="A western.", products=[
     dict(product_id="EP-HID", name="Hidden Classic", edition="FULL_GAME", platforms="PS4", rating=4.8, ratings=90000,
-         ru_text=1, ru_voice=0, price=(6000, 1500, 0, T0 + 20 * DAY)),
+         lang_text=",en,ru,", lang_voice=",en,", price=(6000, 1500, 0, T0 + 20 * DAY)),
     dict(product_id="EP-HID-BUNDLE", name="Hidden Classic: Gold Bundle", edition="PREMIUM_EDITION", platforms="PS4",
          price=(5000, 5000, None, None)),
     dict(product_id="EP-HID-ONLINE", name="Hidden Classic Online", edition="FULL_GAME", platforms="PS4",
@@ -275,20 +315,27 @@ after = query.search(conn, platform="ps5", text="hidden")["rows"][0]
 check("a game's page names editions no list has, and the game's own price is the one shown — not its cheapest add-on",
       (before["psn_id"], before["pf"]) == ("EP-HID-BUNDLE", 5000) and (after["psn_id"], after["pf"], after["pe"]) == ("EP-HID", 1500, T0 + 20 * DAY),
       (before, after))
-check("and it carries what is true of the game", (after["pegi"], after["genres"], after["players"], after["released"], after["pru"], after["pstar"])
-      == ("18,violence", "Adventure", "1", "2018-10-25", 1, 4.8), after)
-check("then Russian on PlayStation is the page's own answer", titles(platform="ps5", russian="text") == ["Hidden Classic"])
+check("and it carries what is true of the game", (after["pegi"], after["genres"], after["players"], after["released"], after["ptext"], after["pstar"])
+      == ("18,violence", "Adventure", "1", "2018-10-25", ",en,ru,", 4.8), after)
+check("then a language on PlayStation is the page's own answer", titles(platform="ps5", language="Russian") == ["Hidden Classic"])
 
 dark_page = dict(name="Dark Thing", default_product="EP-DARK", pegi="16,fear,violence", genres="Horror", players="1",
                  release_date="2021-10-26", description=None, products=[
     dict(product_id="EP-DARK", name="Dark Thing PS4 & PS5", edition="FULL_GAME", platforms="PS4,PS5", rating=4.6, ratings=34372,
-         ru_text=0, ru_voice=0, price=(1999, 399, None, T0 + 20 * DAY)),
+         lang_text=",en,ja,", lang_voice=",ja,", price=(1999, 399, None, T0 + 20 * DAY)),
     dict(product_id="EP-DARK-DLX", name="Dark Thing: Deluxe Edition", edition="PREMIUM_EDITION", platforms="PS5",
          price=(2999, 899, None, T0 + 20 * DAY))])
 sync.store_concept_page(conn, "c-dark", dark_page, T0 + 3600); conn.commit(); match.run(conn)
 o = conn.execute("SELECT p.ends_at, (SELECT COUNT(*) FROM price WHERE offer_id = o.id) FROM offer o "
                  "JOIN price p ON p.id = o.price_id WHERE o.product_id = 'EP-DARK'").fetchone()
 check("a page that agrees with the list adds when the sale ends, not a second price", tuple(o) == (T0 + 20 * DAY, 1), tuple(o))
+found = query.search(conn, platform="ps5", language="German")
+check("Steam's German is not the PlayStation version's: its page says no, and the unread are counted",
+      found["total"] == 0 and found["language_unknown"] == 7, found)
+check("a page's voice list answers a voice search",
+      titles(platform="ps5", language="ja", language_as="voice") == ["Dark Thing"]
+      and titles(platform="ps5", language="ru", language_as="voice") == [])
+check("on any platform, either store's yes is enough", "Dark Thing" in titles(language="German"))
 
 # --- prices over time ---------------------------------------------------------------
 STEAM2 = [dict(g, price=(2399, 2399, None, None)) if g["appid"] == 10 else g for g in STEAM1]
@@ -338,15 +385,24 @@ check("a product that is not there is refused", match.link(conn, "EP-NOPE", 15).
 text = report.search(platform="ps5", on_sale=True, not_tags=["Horror"])
 check("the search reads as text and says how old the data is",
       "#" in text and "Console Only Game" in text and "Not on Steam: no tags" in text and "Data: PlayStation" in text, text)
-check("before a page is read, Russian on PS is said to be unknown", "Russian on PS unknown" in text, text)
-text = report.search(platform="ps5", text="dark")
-check("after, the page's own answers are shown: Russian, the rating, what PEGI is for",
-      "no Russian on PS" in text and "PEGI 16: fear, violence" in text and "4.6★" in text and "1 player" in text, text)
-text = report.search(platform="ps5", russian="text")
-check("a search for Russian says how many it could not judge", "have not been read yet" in text, text)
+text = report.search(text="old tale", language="Russian")
+check("before a page is read, a language on PS is said to be unknown, beside Steam's own answer",
+      "Russian on PS unknown" in text and "Russian text on Steam" in text, text)
+text = report.search(text="dark", language="German")
+check("after, the page's own answers are shown: the language, the rating, what PEGI is for",
+      "no German on PS" in text and "German voice and text on Steam" in text and "PEGI 16: fear, violence" in text
+      and "4.6★" in text and "1 player" in text, text)
+text = report.search(text="dark", language="Japanese", language_as="voice")
+check("each store's answer for the language asked, named",
+      "Japanese voice and text on PS" in text and "no Japanese on Steam" in text, text)
+text = report.search(platform="ps5", language="German")
+check("a search for a language says how many it could not judge", "whether they have German text is unknown" in text, text)
 text = report.detail("dark thing", live=False)
 check("one game shows every edition and both stores",
       "Deluxe Edition" in text and "Steam" in text and "£3.99" in text and "Horror" in text and "/concept/c-dark" in text, text)
+check("and every language each store lists, by kind",
+      "languages: text: English, Japanese; voice: Japanese" in text
+      and "languages: text: German, English; subtitles: German; voice: German, English" in text, text)
 text = report.detail("hidden classic", live=False)
 check("and what only subscribers get is not called your price", "subscribers: free — not your price" in text and "Hidden Classic Online" in text, text)
 check("a name nothing matches is not a dead end", report.detail("zzzz", live=False).startswith("NOT DONE"))
@@ -372,6 +428,23 @@ check("a page that could not be read goes to the back, not to the front of every
 sync.read_pages(conn, T0 + 13 * DAY, budget=50)
 check("once every game has been read, the round starts again with the longest unread",
       set(asked[first + 2:]) >= {"c-dark", "c-hid", "c-only"}, asked[first + 2:])
+
+# --- a file made before languages were kept --------------------------------------------
+import sqlite3
+old = root / "old.db"
+c = sqlite3.connect(old)
+c.execute("CREATE TABLE offer (id INTEGER PRIMARY KEY, store TEXT NOT NULL, product_id TEXT NOT NULL, name TEXT NOT NULL, "
+          "first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, flag_text INTEGER, UNIQUE (store, product_id))")
+c.execute("INSERT INTO offer (store, product_id, name, first_seen, last_seen, flag_text) VALUES ('psn-gb', 'EP-1', 'One', 1, 1, 1)")
+c.commit(); c.close()
+real_path, db.DB_PATH = db.DB_PATH, old
+c = db.connect()
+cols = {r[1] for r in c.execute("PRAGMA table_info(offer)")}
+kept = c.execute("SELECT name, lang_text FROM offer").fetchone()
+c.close(); db.DB_PATH = real_path
+check("an older file gains today's columns, loses retired ones, and keeps its rows, languages unknown",
+      {"lang_text", "lang_voice", "lang_subtitles"} <= cols and "flag_text" not in cols and tuple(kept) == ("One", None),
+      (cols, tuple(kept)))
 
 # --- the command line: a ledger from a file -------------------------------------------
 import json

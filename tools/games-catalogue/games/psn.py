@@ -27,6 +27,7 @@ import time
 import urllib.parse
 
 from games.http import SourceError, fetch, fetch_json
+from games.languages import pack
 
 LOCALE = "en-GB"
 API = "https://web.np.playstation.com/api/graphql/v1/op"
@@ -219,6 +220,18 @@ def edition_price(cache: dict, product_id: str) -> tuple[int, int, int | None, i
     return (own[0], own[1], sub, own[2]) if own else None
 
 
+def languages(prod: dict) -> dict:
+    """What an edition's page says of its languages: on-screen text (the store does
+    not separate the interface from subtitles) and spoken. A list the page leaves
+    out or leaves empty is not said, so it stays unknown."""
+    out = {}
+    for key, col in (("screenLanguages", "lang_text"), ("spokenLanguages", "lang_voice")):
+        found = _find(prod, key)
+        if isinstance(found, list) and found:
+            out[col] = pack(found)
+    return out
+
+
 def concept(concept_id: str) -> dict:
     """One game's own page, read now: what is true of the game, and each of its
     editions with what it costs someone without a subscription."""
@@ -270,11 +283,7 @@ def concept(concept_id: str) -> dict:
                 "platforms": ",".join(prod.get("platforms") or con.get("platforms") or [])}
         if (stars := _find(prod, "averageRating")) is not None:
             item["rating"], item["ratings"] = float(stars), int(_find(prod, "totalRatingsCount") or 0)
-        screen, spoken = _find(prod, "screenLanguages"), _find(prod, "spokenLanguages")
-        if isinstance(screen, list) and screen:
-            item["ru_text"] = int("ru" in screen)
-        if isinstance(spoken, list) and spoken:
-            item["ru_voice"] = int("ru" in spoken)
+        item.update(languages(prod))
 
         item["price"] = edition_price(cache, pid)
         out["products"].append(item)

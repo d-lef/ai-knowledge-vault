@@ -58,8 +58,8 @@ def store_steam(conn, games: list[dict], now: int) -> int:
             conn.execute("UPDATE game SET tagsig = ? WHERE id = ?", (sig, game_id))
         offer_id = db.put_offer(
             conn, db.STEAM, str(g["appid"]), g["name"], now, game_id=game_id, matched="steam",
-            rating=g["rating"], ratings=g["ratings"], deck=g["deck"], ru_text=g["ru_text"],
-            ru_voice=g["ru_voice"], release_date=g["release_date"], platforms="PC")
+            rating=g["rating"], ratings=g["ratings"], deck=g["deck"], lang_text=g["lang_text"],
+            lang_voice=g["lang_voice"], lang_subtitles=g["lang_subtitles"], release_date=g["release_date"], platforms="PC")
         _price(conn, offer_id, g["price"], now)
     return len(games)
 
@@ -125,7 +125,7 @@ def store_concept_page(conn, concept_id: str, page: dict, now: int) -> None:
                  (*facts.values(), now, concept_id))
     on_page = []
     for p in page["products"]:
-        fields = {k: p[k] for k in ("rating", "ratings", "ru_text", "ru_voice") if k in p}
+        fields = {k: p[k] for k in ("rating", "ratings", "lang_text", "lang_voice") if k in p}
         if p.get("edition"):
             fields["edition"] = p["edition"]
         if p.get("platforms"):

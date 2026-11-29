@@ -17,10 +17,10 @@ Three rules the search keeps:
 
 - **It never dead-ends.** A tag that does not exist comes back with the nearest
   that do; an empty result says which filter emptied it.
-- **Each store answers for itself about Russian.** A PlayStation offer's languages
-  come from its own UK product page and from nowhere else; until that page has
-  been read the answer is unknown, and a search for Russian says how many
-  games it could not judge.
+- **Each store answers for itself about languages.** A PlayStation offer's
+  languages come from its own UK product page and from nowhere else; until that
+  page has been read the answer is unknown, and a search for a language says how
+  many games it could not judge. Unknown is never taken for no.
 - **A game with no tags is not a game without horror.** A PlayStation game that
   matched nothing on Steam has no tags and no reviews. Excluding a tag keeps it
   and counts it; requiring a tag or a rating drops it and counts it.
@@ -28,7 +28,7 @@ Three rules the search keeps:
 
 import difflib
 
-from games import db
+from games import db, languages
 from games.titles import in_series, norm, work
 
 PLATFORMS = ("any", "ps5", "deck")
@@ -46,34 +46,38 @@ LISTING = """
 CREATE TABLE IF NOT EXISTS listing (
     id INTEGER PRIMARY KEY, title TEXT, norm TEXT, work TEXT, steam_appid INTEGER, released TEXT,
     concept_id TEXT, psn_id TEXT, edition TEXT, platforms TEXT, pb INTEGER, pf INTEGER, pe INTEGER,
-    pseen INTEGER, pru INTEGER, prv INTEGER, pstar REAL, pstars INTEGER,
+    pseen INTEGER, ptext TEXT, pvoice TEXT, pstar REAL, pstars INTEGER,
     pegi TEXT, genres TEXT, players TEXT,
     sb INTEGER, sf INTEGER, se INTEGER, rating REAL, ratings INTEGER, deck INTEGER,
-    sru INTEGER, srv INTEGER, blurb TEXT
+    stext TEXT, svoice TEXT, ssubs TEXT, blurb TEXT
 );
 CREATE INDEX IF NOT EXISTS listing_norm ON listing(norm);
 CREATE INDEX IF NOT EXISTS listing_work ON listing(work);
 """
 # A game's Steam offer, then its PlayStation side laid over it: the price is the
 # main edition's — the game itself, not a bundle and not its online mode — and
-# what the game's page said is taken from whichever edition carries it.
+# what the game's page said is taken from whichever edition carries it (the
+# languages from the game itself first, when its page has been read).
 _FROM_STEAM = """
-INSERT INTO listing (id, title, norm, steam_appid, released, sb, sf, se, rating, ratings, deck, sru, srv)
+INSERT INTO listing (id, title, norm, steam_appid, released, sb, sf, se, rating, ratings, deck, stext, svoice, ssubs)
 SELECT g.id, g.title, g.norm, g.steam_appid, o.release_date, p.base, p.final, p.ends_at,
-       o.rating, o.ratings, o.deck, o.ru_text, o.ru_voice
+       o.rating, o.ratings, o.deck, o.lang_text, o.lang_voice, o.lang_subtitles
 FROM offer o JOIN game g ON g.id = o.game_id LEFT JOIN price p ON p.id = o.price_id
 WHERE o.store = 'steam-gb' AND o.last_seen >= :hs {only}
 """
 _FROM_PSN = """
 INSERT INTO listing (id, title, norm, steam_appid, released, concept_id, psn_id, edition, platforms,
-                     pb, pf, pe, pseen, pru, prv, pstar, pstars, pegi, genres, players)
+                     pb, pf, pe, pseen, ptext, pvoice, pstar, pstars, pegi, genres, players)
 SELECT g.id, g.title, g.norm, g.steam_appid, x.released, x.concept_id, x.product_id, x.edition, x.platforms,
-       x.base, x.final, x.ends_at, x.seen, x.ru_text, x.ru_voice, x.rating, x.ratings,
+       x.base, x.final, x.ends_at, x.seen, x.lang_text, x.lang_voice, x.rating, x.ratings,
        x.pegi, x.genres, x.players
 FROM (SELECT o.game_id, o.concept_id, o.product_id, o.edition, COALESCE(o.platforms, c.platforms) AS platforms,
              p.base, p.final, p.ends_at, p.last_seen AS seen,
              MIN(c.release_date) OVER w AS released,
-             MAX(o.ru_text) OVER w AS ru_text, MAX(o.ru_voice) OVER w AS ru_voice,
+             FIRST_VALUE(o.lang_text) OVER (PARTITION BY o.game_id ORDER BY o.lang_text IS NULL,
+                 COALESCE(o.main, 0) DESC, o.edition IS NOT 'FULL_GAME', o.id) AS lang_text,
+             FIRST_VALUE(o.lang_voice) OVER (PARTITION BY o.game_id ORDER BY o.lang_voice IS NULL,
+                 COALESCE(o.main, 0) DESC, o.edition IS NOT 'FULL_GAME', o.id) AS lang_voice,
              MAX(o.rating) OVER w AS rating, MAX(o.ratings) OVER w AS ratings,
              MAX(c.pegi) OVER w AS pegi, MAX(c.genres) OVER w AS genres, MAX(c.players) OVER w AS players,
              ROW_NUMBER() OVER (PARTITION BY o.game_id
@@ -88,7 +92,7 @@ ON CONFLICT (id) DO UPDATE SET
     released = COALESCE(listing.released, excluded.released), concept_id = excluded.concept_id,
     psn_id = excluded.psn_id, edition = excluded.edition, platforms = excluded.platforms,
     pb = excluded.pb, pf = excluded.pf, pe = excluded.pe, pseen = excluded.pseen,
-    pru = excluded.pru, prv = excluded.prv, pstar = excluded.pstar, pstars = excluded.pstars,
+    ptext = excluded.ptext, pvoice = excluded.pvoice, pstar = excluded.pstar, pstars = excluded.pstars,
     pegi = excluded.pegi, genres = excluded.genres, players = excluded.players
 """
 
@@ -98,7 +102,7 @@ def _ready(conn) -> None:
     older version of this file is made again rather than tripped over."""
     conn.executescript(LISTING)
     have = {r[1] for r in conn.execute("PRAGMA table_info(listing)")}
-    if not {"blurb", "work", "pegi"} <= have:
+    if not {"blurb", "work", "pegi", "ptext", "ssubs"} <= have:
         rebuild(conn)
 
 
@@ -143,6 +147,8 @@ _SHAPE = {
                 sale="(pf < pb OR sf < sb)",
                 disc=f"MAX(COALESCE({_PDISC}, 0), COALESCE({_SDISC}, 0))"),
 }
+# What a language is asked as: the listing's PlayStation column and Steam column.
+LANGUAGE_AS = {"text": ("ptext", "stext"), "voice": ("pvoice", "svoice"), "subtitles": (None, "ssubs")}
 # Filters that only a game matched on Steam can pass or fail.
 _NEEDS_STEAM = ("tags", "rating", "ratings")
 
@@ -174,7 +180,7 @@ def _pence(pounds) -> int:
 
 def search(conn, platform: str = "any", text: str | None = None, on_sale: bool = False,
            max_price=None, min_discount=None, tags=None, not_tags=None, any_tags=None, not_main_tags=None,
-           min_rating=None, min_ratings=None, russian: str | None = None, deck: str | None = None,
+           min_rating=None, min_ratings=None, language: str | None = None, language_as: str = "text", deck: str | None = None,
            released_after=None, about=None, not_on_steam: bool = False, min_stars=None, ledger=(),
            sort: str | None = None, limit: int = 20, offset: int = 0) -> dict:
     """Games that pass every filter. Returns rows, the total, and what the
@@ -227,15 +233,30 @@ def search(conn, platform: str = "any", text: str | None = None, on_sale: bool =
         f.append(("rating", "rating >= ?", [float(min_rating)]))
     if min_ratings is not None:
         f.append(("ratings", "ratings >= ?", [int(min_ratings)]))
-    if russian:
-        kind = str(russian).lower()
-        if kind not in ("text", "voice"):
-            raise Refused("NOT DONE. russian is 'text' (interface or subtitles) or 'voice'.")
-        p, s = ("pru", "sru") if kind == "text" else ("prv", "srv")
-        # Each store answers for itself. A PlayStation release can lack the Russian
+    lang = None
+    if language:
+        try:
+            code = languages.resolve(language)
+        except ValueError as e:
+            raise Refused(f"NOT DONE. {e}")
+        kind = str(language_as or "text").lower()
+        if kind not in LANGUAGE_AS:
+            raise Refused("NOT DONE. language_as is 'text' (interface or subtitles), 'voice' or 'subtitles'.")
+        if kind == "subtitles" and platform != "deck":
+            raise Refused("NOT DONE. Subtitles apart from the interface are Steam's distinction; the PlayStation "
+                          "Store lists on-screen text as one. Use language_as 'text', or platform 'deck'.")
+        pcol, scol = LANGUAGE_AS[kind]
+        # Each store answers for itself. A PlayStation release can lack a language
         # its Steam version has, and differs by country, so Steam's answer is never
         # used for a PlayStation offer.
-        f.append(("russian", {"ps5": f"{p} = 1", "deck": f"{s} = 1", "any": f"({p} = 1 OR {s} = 1)"}[platform], []))
+        pm, pv = languages.sql_has(pcol, code) if pcol else ("0", [])
+        sm, sv = languages.sql_has(scol, code)
+        f.append(("language", *{"ps5": (pm, pv), "deck": (sm, sv), "any": (f"({pm} OR {sm})", pv + sv)}[platform]))
+        # What the filter could not see: a store that has not said, where the other did not say yes.
+        lang = {"code": code, "as": kind, "unknown": {
+            "ps5": (f"{pcol} IS NULL", []), "deck": (f"{scol} IS NULL", []),
+            "any": (f"NOT {pm} AND NOT {sm} AND ((pf IS NOT NULL AND {pcol} IS NULL) OR (sf IS NOT NULL AND {scol} IS NULL))",
+                    pv + sv)}[platform]}
     if deck:
         level = {"verified": 3, "playable": 2}.get(str(deck).lower())
         if level is None:
@@ -270,12 +291,13 @@ def search(conn, platform: str = "any", text: str | None = None, on_sale: bool =
     if hidden_ids:
         f.append(("ledger", f"id NOT IN ({', '.join('?' * len(hidden_ids))})", sorted(hidden_ids)))
 
-    def where(skip=(), extra=""):
+    def where(skip=(), extra="", extra_params=()):
         parts = [shape["always"]] + [sql for key, sql, _ in f if key not in skip] + ([extra] if extra else [])
-        return " AND ".join(f"({p})" for p in parts), [v for key, _, vals in f if key not in skip for v in vals]
+        return (" AND ".join(f"({p})" for p in parts),
+                [v for key, _, vals in f if key not in skip for v in vals] + list(extra_params))
 
-    def count(skip=(), extra="") -> int:
-        clause, params = where(skip, extra)
+    def count(skip=(), extra="", extra_params=()) -> int:
+        clause, params = where(skip, extra, extra_params)
         return conn.execute(f"SELECT COUNT(*) FROM listing WHERE {clause}", params).fetchone()[0]
 
     order = {
@@ -295,8 +317,8 @@ def search(conn, platform: str = "any", text: str | None = None, on_sale: bool =
 
     keys = {key for key, _, _ in f}
     out = {"rows": rows, "total": total, "sort": sort, "platform": platform, "limit": limit, "offset": offset,
-           "hidden": 0, "hidden_titles": [], "untagged": 0, "unseen": 0, "unread": 0, "unsupported": 0,
-           "emptied_by": None}
+           "hidden": 0, "hidden_titles": [], "untagged": 0, "unseen": 0, "language_unknown": 0, "unsupported": 0,
+           "emptied_by": None, "language": lang and {"code": lang["code"], "as": lang["as"]}}
     if platform == "deck":
         # Left out, so said: a game the ledger names must not simply vanish from the answer.
         clause, params = where()
@@ -314,9 +336,9 @@ def search(conn, platform: str = "any", text: str | None = None, on_sale: bool =
         for r in conn.execute(f"SELECT id, title, work FROM listing WHERE {clause} "
                               f"ORDER BY ratings DESC NULLS LAST LIMIT {HIDDEN_NAMED}", params + ledger_params):
             out["hidden_titles"].append((r["title"], hidden_works.get(r["work"]) or hidden_ids.get(r["id"])))
-    if "russian" in keys and platform == "ps5":
-        # Russian is on a product's own page, and not every page has been read yet.
-        out["unread"] = count(skip=("russian",), extra="pru IS NULL")
+    if lang:
+        # A PlayStation game's languages are on its own page, and not every page has been read yet.
+        out["language_unknown"] = count(skip=("language",), extra=lang["unknown"][0], extra_params=lang["unknown"][1])
     if platform != "deck":
         if keys & set(_NEEDS_STEAM):
             # Dropped without being looked at: they have no tags and no reviews to test.

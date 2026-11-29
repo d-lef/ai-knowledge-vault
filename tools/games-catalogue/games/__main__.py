@@ -5,6 +5,7 @@
     python -m games link <psn-id> <appid|none>   say by hand which Steam game a PlayStation product is
     python -m games search '<json>' [--ledger FILE] [--include-ledger]
                                                  search, e.g. '{"platform": "ps5", "on_sale": true, "max_price": 15}'
+                                                 or '{"language": "German", "language_as": "voice"}'
     python -m games detail <#id or name> [--offline]
                                                  one game; prices checked on the stores unless --offline
 

@@ -6,7 +6,7 @@ sync has failed — a store that stopped answering must not read as an empty sal
 
 import datetime
 
-from games import db, psn, query, steam, sync
+from games import db, languages, psn, query, steam, sync
 from games.http import SourceError
 from games.titles import norm, work
 
@@ -39,10 +39,26 @@ def _count(n) -> str:
     return f"{n / 1000:.0f}k" if n >= 10000 else f"{n:,}"
 
 
-def _russian(text, voice) -> str:
-    if voice:
-        return "Russian voice and text" if text else "Russian voice"
-    return "Russian text" if text else "no Russian"
+def _one_language(code: str, kind: str, text, voice, subs=None) -> str | None:
+    """What one store says of the language asked for, or None when it has not said."""
+    name = languages.name(code)
+    if kind == "subtitles":
+        has = languages.has(subs, code)
+        return None if has is None else f"{name} subtitles" if has else f"no {name} subtitles"
+    t, v = languages.has(text, code), languages.has(voice, code)
+    if t is None and v is None:
+        return None
+    if v:
+        return f"{name} voice and text" if t else f"{name} voice"
+    return f"{name} text" if t else f"no {name}"
+
+
+def _languages(text, voice, subs=None) -> str:
+    """Every language a store lists for a game, by kind."""
+    parts = [f"{label}: " + ", ".join(languages.name(c) for c in found)
+             for label, found in (("text", languages.unpack(text)), ("subtitles", languages.unpack(subs)),
+                                  ("voice", languages.unpack(voice))) if found]
+    return "; ".join(parts) if parts else "languages unknown"
 
 
 def _pegi(pegi: str) -> str:
@@ -74,7 +90,7 @@ def ages(conn) -> str:
     return "Data: " + "; ".join(parts) + "."
 
 
-def _row(r: dict, platform: str, listed_at: int) -> str:
+def _row(r: dict, platform: str, listed_at: int, lang: dict | None = None) -> str:
     year = f" ({r['released'][:4]})" if r.get("released") else ""
     head = f"#{r['id']} {r['title']}{year}"
     if r.get("ledger"):
@@ -99,12 +115,16 @@ def _row(r: dict, platform: str, listed_at: int) -> str:
                      else f"{_count(r['ratings'])} reviews on Steam")
     if r["pstars"]:
         facts.append(f"{r['pstar']:.1f}★ of {_count(r['pstars'])} on PS")
-    # Each store's own answer, named, and never one store's for the other.
-    if r["pf"] is not None and platform != "deck":
-        facts.append(_russian(r["pru"], r["prv"]) + " on PS" if r["pru"] is not None
-                     else "Russian on PS unknown (its page is not read yet)")
-    if r["sf"] is not None and platform != "ps5" and r["sru"] is not None:
-        facts.append(_russian(r["sru"], r["srv"]) + " on Steam")
+    # The language asked for: each store's own answer, named, and never one store's for the other.
+    if lang:
+        code, kind = lang["code"], lang["as"]
+        if r["pf"] is not None and platform != "deck" and kind != "subtitles":
+            said = _one_language(code, kind, r["ptext"], r["pvoice"])
+            facts.append(f"{said} on PS" if said else
+                         f"{languages.name(code)} on PS unknown (its page is not read yet)")
+        if r["sf"] is not None and platform != "ps5":
+            said = _one_language(code, kind, r["stext"], r["svoice"], r["ssubs"])
+            facts.append(f"{said} on Steam" if said else f"{languages.name(code)} on Steam unknown")
     if r["pegi"]:
         facts.append(_pegi(r["pegi"]))
     if r["players"]:
@@ -143,10 +163,12 @@ def search(**filters) -> str:
         if found["unsupported"]:
             notes.append(f"{found['unsupported']} more match but Valve marks them unsupported on the Steam Deck, "
                          "so they were left out; platform 'any' shows them")
-        if found["unread"]:
-            notes.append(f"{found['unread']} more PlayStation games pass the other filters but their store "
-                         "pages have not been read yet, so whether they have Russian is unknown; "
-                         "games_detail on one reads its page")
+        if found["language_unknown"]:
+            lang = found["language"]
+            notes.append(f"{found['language_unknown']} more games pass the other filters, but whether they have "
+                         f"{languages.name(lang['code'])} {lang['as']} is unknown: the store has not said yet "
+                         "(a PlayStation game's languages are on its own page, and pages not read yet are read "
+                         "a few each night; games_detail on one reads its page)")
         if found["untagged"]:
             notes.append(f"{found['untagged']} of the matches are not on Steam and have no tags; "
                          "the tag exclusion did not see them")
@@ -159,7 +181,7 @@ def search(**filters) -> str:
             first = found["offset"] + 1
             text = (f"{total} games match; showing {first}–{first + len(rows) - 1}, by {found['sort']}."
                     if total > len(rows) else f"{total} games match, by {found['sort']}.")
-            text += "\n\n" + "\n".join(_row(r, platform, listed_at) for r in rows)
+            text += "\n\n" + "\n".join(_row(r, platform, listed_at, found["language"]) for r in rows)
             if total > found["offset"] + len(rows):
                 text += f"\n\nMore: the same call with offset={found['offset'] + len(rows)}."
         if notes:
@@ -217,7 +239,9 @@ def detail(game: str, live: bool = True) -> str:
             if o["ratings"]:
                 facts.append(f"{o['rating']:.0f}% positive of {_count(o['ratings'])}" if o["rating"] is not None
                              else f"{_count(o['ratings'])} reviews")
-            facts += [f"Deck {steam.DECK.get(o['deck'] or 0)}", _russian(o["ru_text"], o["ru_voice"]),
+            facts += [f"Deck {steam.DECK.get(o['deck'] or 0)}",
+                      "languages: " + _languages(o["lang_text"], o["lang_voice"], o["lang_subtitles"])
+                      if o["lang_text"] is not None else "languages unknown",
                       steam.url(o["product_id"])]
             lines.append(" · ".join(facts))
             lines.append("   " + _offer_line(o))
@@ -249,8 +273,8 @@ def _offer_line(o: dict) -> str:
         extra = []
         if o["ratings"]:
             extra.append(f"{o['rating']:.1f}★ of {_count(o['ratings'])}")
-        if o["ru_text"] is not None:
-            extra.append(_russian(o["ru_text"], o["ru_voice"]))
+        if o["lang_text"] is not None or o["lang_voice"] is not None:
+            extra.append("languages: " + _languages(o["lang_text"], o["lang_voice"]))
         if extra:
             line += " · " + " · ".join(extra)
     return line

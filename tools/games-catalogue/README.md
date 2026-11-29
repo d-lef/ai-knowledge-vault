@@ -6,7 +6,8 @@ with:
 
 - Steam's review score and count, and players' tags (with their strength);
 - the PlayStation star rating, genres, PEGI descriptors, number of players;
-- Russian text or voice on each store, each store's own answer;
+- every language each store lists for the game (on-screen text and voice on
+  both; Steam also says which are subtitles), each store's own answer;
 - Steam Deck status (verified, playable, unsupported, untested);
 - tonight's price on both stores, the discount and when it ends, and the
   lowest price seen.
@@ -37,7 +38,9 @@ It is for research, not for deals: a sale is one filter, never the default.
 - A match is corrected by hand with `python -m games link <psn-id> <appid>`
   (or `none`); the correction survives every later sync.
 - A PlayStation game's languages come from its own UK page and are unknown
-  until that page is read; they are never filled in from Steam.
+  until that page is read; they are never filled in from Steam. Unknown is
+  never taken for "no": a language search says how many games it could not
+  judge.
 - A game with no tags is not a game without horror: a search says how many
   games its tag filters could not see, and `not_on_steam` shows them.
 - A subscriber's price (PS Plus) is never shown as the price.
@@ -70,8 +73,13 @@ from the machine (run it on a server if your laptop's Python cannot).
 cp -r lifeos-starter/tools/games-catalogue ~/games-catalogue && cd ~/games-catalogue
 python -m games sync                       # first full read: allow some time
 python -m games search '{"platform": "deck", "tags": ["Story Rich"], "min_rating": 85}' --ledger ~/ledger.json
+python -m games search '{"platform": "ps5", "language": "Japanese", "language_as": "voice"}'
 python -m games detail "Disco Elysium"
 ```
+
+A file made by an older version gains new columns on first use. Languages
+start unknown there: Steam's fill in at the next sync, the PlayStation's as
+the nightly round re-reads each game's page.
 
 Nightly, from cron:
 
@@ -81,8 +89,10 @@ Nightly, from cron:
 
 Search filters (the JSON keys): `platform` (any, ps5, deck), `text`,
 `on_sale`, `max_price` (pounds), `min_discount`, `tags`, `any_tags`,
-`not_tags`, `not_main_tags`, `min_rating`, `min_ratings`, `russian` (text,
-voice), `deck` (verified, playable), `released_after`, `about` (words in the
+`not_tags`, `not_main_tags`, `min_rating`, `min_ratings`, `language` (an
+English name such as "German" or a code such as `de` or `pt-br`; a code
+without a region matches every region), `language_as` (text, the default:
+interface or subtitles; voice; subtitles, Steam only), `deck` (verified, playable), `released_after`, `about` (words in the
 store's description), `not_on_steam`, `min_stars`, `sort` (rating, reviews,
 discount, price, release), `limit`, `offset`. Wrap `games.report.search` and
 `games.report.detail` as MCP tools to give Claude the catalogue.
