@@ -114,8 +114,8 @@ describes its contract instead of shipping it.
 ### 1. Create your vault (5 minutes)
 
 ```bash
-cp -r vault-template ~/lifeos-vault
-cd ~/lifeos-vault
+cp -r vault-template ~/knowledge-vault
+cd ~/knowledge-vault
 git init && git add -A && git commit -m "Start my vault"
 ```
 
@@ -128,7 +128,7 @@ it public.
 Pick the simplest route that covers the surfaces you use:
 
 - **Claude Code only.** Open the vault folder in Claude Code, or add a line to
-  your global `CLAUDE.md`: "My knowledge vault is at `~/lifeos-vault`. Read
+  your global `CLAUDE.md`: "My knowledge vault is at `~/knowledge-vault`. Read
   `projects/me/me.md` and `AGENTS.md` at the start of every session; follow
   `AGENTS.md` when writing; commit after every write." Claude Code can read and
   write the files directly.

@@ -52,7 +52,7 @@ Python 3.11+, standard library only.
 ```bash
 cp -r ai-knowledge-vault/tools/finance-engine ~/finance-engine && cd ~/finance-engine
 export ZENMONEY_TOKEN=...        # get one at https://zerro.app/token
-export PLAN_FILE=~/lifeos-vault/projects/family-finances/plan.md
+export PLAN_FILE=~/knowledge-vault/projects/family-finances/plan.md
 export FINANCE_DB=~/finance-engine/data/finance.db   # the default
 cp example/plan.md "$PLAN_FILE"  # then rename accounts and categories to yours
 python -m finance check          # does the plan read?
