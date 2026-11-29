@@ -12,7 +12,7 @@ referenced from the code (`docs/design.md §5.12`), so keep them stable.
 Everything is a conversation with Claude: "what did the landlord write
 yesterday?", "send this photo to the group", "file every chat with an editor
 into my Pitching folder". The user never sees this server. Who people are and
-what work is under way live in the user's knowledge vault (LifeOS), connected
+what work is under way live in the user's knowledge vault, connected
 to Claude beside this server.
 
 ## 2. Not in scope

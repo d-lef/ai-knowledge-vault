@@ -63,7 +63,7 @@ mcp = FastMCP(
         "pass schedule_at and Telegram delivers it then; tell the user when it "
         "will go.\n"
         "6. MEMORY is the user's knowledge base, if they have one connected "
-        "(LifeOS): who someone is, what was agreed, what comes next. This server "
+        "(the knowledge vault): who someone is, what was agreed, what comes next. This server "
         "keeps no notes. Read it before writing to someone, and record there "
         "anything worth knowing next time.\n"
         "7. FILES. To send one: a photo or file the user attached in this chat "

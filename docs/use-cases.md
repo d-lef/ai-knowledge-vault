@@ -1,6 +1,6 @@
 # Use cases
 
-What a LifeOS vault is used for day to day. Each use case has the problem it
+What a knowledge vault is used for day to day. Each use case has the problem it
 solves, the files it uses (with a template in [vault-template/](../vault-template/)),
 and the method the AI follows. Every example in the templates is fictional.
 

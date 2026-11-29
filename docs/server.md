@@ -1,6 +1,6 @@
 # The knowledge server: tool contract
 
-This describes the tools an AI uses to reach a LifeOS vault, precisely enough
+This describes the tools an AI uses to reach a knowledge vault, precisely enough
 to implement them. The original server is part of a larger personal system and
 is not published yet; **a standalone server is planned.** Until then, Claude
 Code can work on the files directly (see the README's quick start), and anyone

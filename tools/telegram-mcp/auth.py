@@ -1,6 +1,6 @@
 """OAuth 2.1 provider for the remote connector: one user, one passphrase.
 
-Adapted from the knowledge MCP server of the LifeOS setup, where the same
+Adapted from the knowledge MCP server of the original vault setup, where the same
 provider serves the Claude apps. Claude's custom connectors require OAuth with dynamic
 client registration; the SDK implements the routes and this is the provider
 behind them. State is a JSON file so a restart does not disconnect the phone.

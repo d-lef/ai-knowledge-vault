@@ -1,4 +1,4 @@
-# The LifeOS method
+# The method
 
 How a personal knowledge vault is organised so that every AI you use shares one
 memory, how projects and areas hold everything you do, and why each rule is the
@@ -98,7 +98,7 @@ projects/
 
 ## 3. Projects and areas: PARA on one object
 
-PARA usually means Projects, Areas, Resources, Archive. LifeOS uses three:
+PARA usually means Projects, Areas, Resources, Archive. The vault uses three:
 **open loops (projects), areas, archive**, and no Resources.
 
 - **The test for being in the system at all is actionability**: something is

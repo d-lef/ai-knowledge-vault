@@ -1,6 +1,6 @@
 # Tools
 
-Standalone tools from a personal LifeOS setup, each separated from it with
+Standalone tools from a personal knowledge-vault setup, each separated from it with
 no personal data and its own tests. Each folder has its own README.
 
 ## Now

@@ -61,7 +61,7 @@ a JSON list:
 or a markdown list (`- Disco Elysium: loved`). An entry is hidden unless it
 says `"hide": false` (a game you want and have not played: shown, marked).
 `series` hides the numbered games of a series too (*Mass Effect 2*, but
-not *Mass Effect: Andromeda*). In a LifeOS
+not *Mass Effect: Andromeda*). In a knowledge
 vault, generate this list from your taste ledger.
 
 ## Setup
@@ -70,7 +70,7 @@ Python 3.11+, standard library only. The stores must be reachable over TLS
 from the machine (run it on a server if your laptop's Python cannot).
 
 ```bash
-cp -r lifeos-starter/tools/games-catalogue ~/games-catalogue && cd ~/games-catalogue
+cp -r ai-knowledge-vault/tools/games-catalogue ~/games-catalogue && cd ~/games-catalogue
 python -m games sync                       # first full read: allow some time
 python -m games search '{"platform": "deck", "tags": ["Story Rich"], "min_rating": 85}' --ledger ~/ledger.json
 python -m games search '{"platform": "ps5", "language": "Japanese", "language_as": "voice"}'

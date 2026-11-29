@@ -1,6 +1,6 @@
 # Memory research: why plain markdown in git
 
-How LifeOS came to store an AI's memory of a person as a private git repository
+How this vault came to store an AI's memory of a person as a private git repository
 of markdown files, which approaches were weighed against it, and what was added
 on top of the pattern it borrows. It is the reasoning behind
 [method.md](method.md), kept so the decision is not reopened on feel.
@@ -12,7 +12,7 @@ live, who your partner is, what you already read, what your doctor said, why the
 savings target is at risk. The AI then reasons well, and the reasoning is gone
 when the chat ends.
 
-This is not a retrieval problem; it is an absence. Before LifeOS, the owner's
+This is not a retrieval problem; it is an absence. Before the vault, the owner's
 existing "AI memory" (an agent-memory framework wired into a bot) had collected
 13 rows in seven months, two thirds of them phone numbers. Its episode summaries
 re-summarised the same stale week for months; its auto-built graph produced
@@ -136,7 +136,7 @@ Memory and similar personal systems.
 
 The pattern has three layers:
 
-| Layer | In LifeOS | Rule |
+| Layer | In this vault | Rule |
 |---|---|---|
 | Sources | documents on the drive, chat transcripts, mail | immutable, never edited |
 | Wiki | the notes files under `projects/` | the AI maintains them |

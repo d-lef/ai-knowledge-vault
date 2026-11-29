@@ -1,4 +1,4 @@
-# LifeOS starter
+# AI knowledge vault
 
 **A knowledge container with no interface.** You never open an app, make a
 page, tag a note or reorganise a folder. You talk to your AI, and it files what
@@ -95,7 +95,7 @@ framework is in [docs/memory-research.md](docs/memory-research.md).
 | [docs/memory-research.md](docs/memory-research.md) | The agent-memory approaches considered, and why this design was chosen |
 | [docs/server.md](docs/server.md) | The contract of the knowledge tools (`knowledge_read`, `knowledge_write`, `knowledge_share`), so you can implement a server |
 | [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, taste and its ledger, skills: writing as you, planning a trip, an office visit), a partner's area, people, shared areas (household, travel, family documents, family finances), a health area with its method and three ledgers, an example project. Fictional data only |
-| [tools/telegram-mcp/](tools/telegram-mcp/) | A remote MCP server that gives Claude your own Telegram account, built to sit beside a LifeOS vault |
+| [tools/telegram-mcp/](tools/telegram-mcp/) | A remote MCP server that gives Claude your own Telegram account, built to sit beside a knowledge vault |
 
 ### Tools
 

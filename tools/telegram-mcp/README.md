@@ -9,7 +9,7 @@ It logs in as you (not as a bot), so it can do what you can do in the app.
 Every send goes through Claude's approval prompt. Read [docs/design.md](docs/design.md)
 before changing the tools, and §6 (Safety) before you install it.
 
-It pairs with a LifeOS vault: this server keeps no notes; who people are and
+It pairs with a knowledge vault: this server keeps no notes; who people are and
 what work is under way live in the vault, connected to Claude beside it.
 
 ## What you need
@@ -29,7 +29,7 @@ what work is under way live in the vault, connected to Claude beside it.
 On the server (paths are examples; `APP_HOME` is where the code lives):
 
 ```bash
-git clone <this repo> && cp -r lifeos-starter/tools/telegram-mcp ~/telegram-mcp
+git clone <this repo> && cp -r ai-knowledge-vault/tools/telegram-mcp ~/telegram-mcp
 cd ~/telegram-mcp
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 

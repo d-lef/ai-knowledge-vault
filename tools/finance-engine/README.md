@@ -50,7 +50,7 @@ averaged by month; anything else converts at Zenmoney's rates. Set
 Python 3.11+, standard library only.
 
 ```bash
-cp -r lifeos-starter/tools/finance-engine ~/finance-engine && cd ~/finance-engine
+cp -r ai-knowledge-vault/tools/finance-engine ~/finance-engine && cd ~/finance-engine
 export ZENMONEY_TOKEN=...        # get one at https://zerro.app/token
 export PLAN_FILE=~/lifeos-vault/projects/family-finances/plan.md
 export FINANCE_DB=~/finance-engine/data/finance.db   # the default
@@ -66,7 +66,7 @@ Other commands: `pnl [YEAR]`, `category NAME [YEAR]`,
 the copy when it is older than ten minutes, and if Zenmoney is unreachable
 it answers from the copy and says how old it is.
 
-Keeping the plan in a LifeOS vault means every AI reads and edits the same
+Keeping the plan in a knowledge vault means every AI reads and edits the same
 plan; wrap `finance.report.view` and `finance.report.whatif` as MCP tools to
 give Claude the numbers.
 
