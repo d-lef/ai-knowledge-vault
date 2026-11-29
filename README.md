@@ -4,6 +4,8 @@
 page, tag a note or reorganise a folder. You talk to your AI, and it files what
 you tell it, finds it when it's needed and keeps it current.
 
+It started from one idea: **my AI should know everything about me.** That is the whole philosophy. It lets me do things faster and stop spending time on what a human shouldn't have to do, like remembering numbers or dates.
+
 ## The problem
 
 Every AI starts from zero. Claude on the phone, in the desktop app, in Claude
