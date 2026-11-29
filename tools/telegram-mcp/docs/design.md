@@ -195,6 +195,20 @@ is on), so:
 The sandbox's network is filtered; the user may need to allow the server's
 domain in Claude's settings once.
 
+### 5.21 Groups: create, rename, members, photo, description
+
+The account could read and write every chat but not make one. `group_create`
+makes a basic group with a title and the people named (an @username, an exact
+name, or an id) and returns its id, so the next call can `send` to it. Basic,
+not a supergroup: it is what the Telegram apps make for a handful of people,
+and Telegram upgrades it on its own if it grows. Someone whose privacy settings
+refuse being added is not an error: the group is made with the rest and the
+answer names who was left out, so Claude can send them an invite link.
+`group_rename`, `group_members` (add or remove), `group_photo` (a picture as
+`send(files=)` takes one) and `group_about` (the description, 255 characters)
+work on a basic group or a supergroup; a channel is refused. Everyone in the
+group sees each change, so like sending, these run only when the user asked.
+
 ## 6. Safety
 
 **The tools operate the whole account.** There is no allow-list of chats: an
@@ -246,6 +260,9 @@ What protects the account:
 | `upload_link` | An address the Claude sandbox can upload a chat attachment to |
 | `download` | Save files from messages; a 7-day link and a server path each |
 | `folders`, `folder_add`, `folder_remove`, `folder_rename`, `folder_delete` | Manage chat folders |
+| `group_create` | Create a group with a title and members; returns its id, names anyone privacy kept out |
+| `group_rename`, `group_members` | Rename a group; add or remove people |
+| `group_photo`, `group_about` | Set a group's photo (from a link or the outbox) or its description |
 
 The connector instructions in `server.py` are part of the design.
 

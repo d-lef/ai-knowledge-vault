@@ -1704,3 +1704,154 @@ def explain(e: Exception) -> str:
         return f"Telegram refused: {type(e).__name__}: {e}"
     logger.exception("unexpected failure")
     return f"Server error: {type(e).__name__}: {e}"
+
+
+# ---------------------------------------------------------------- groups (docs/design.md §5.21)
+
+
+async def _people(raws) -> list:
+    """Each of `raws` resolved to a person or a bot; the user themself is skipped."""
+    out = []
+    for raw in raws:
+        e = await _resolve(raw)
+        if not isinstance(e, types.User):
+            raise ToolError(f"{_label(e)} is a {_kind(e)}, not a person. Members are people or bots.")
+        if e.is_self:
+            continue
+        out.append(e)
+    return out
+
+
+def _new_chat(result):
+    """The chat a CreateChatRequest made, and who could not be invited.
+    Newer layers wrap the updates in InvitedUsers with the missing invitees."""
+    updates = getattr(result, "updates", result)
+    missing = [m.user_id for m in getattr(result, "missing_invitees", None) or []]
+    chats = [ch for ch in getattr(updates, "chats", None) or [] if isinstance(ch, types.Chat)]
+    if not chats:
+        raise ToolError("Telegram did not say which group it made. Look for it with chats.")
+    return chats[0], missing
+
+
+async def group_create(title: str, members: list[str]) -> str:
+    c = await client()
+    title = title.strip()
+    if not title:
+        raise ToolError("A group needs a title.")
+    people = await _people(members)
+    if not people:
+        raise ToolError("A group needs at least one member besides the user.")
+    try:
+        result = await c(functions.messages.CreateChatRequest(users=people, title=title))
+    except errors.UserPrivacyRestrictedError:
+        raise ToolError("Their privacy settings do not let this account add them to groups. "
+                        "Create the group with the others and send them an invite link.")
+    chat, missing = _new_chat(result)
+    _dialogs_cache_clear()
+    names = {p.id: _label(p) for p in people}
+    added = [names[p.id] for p in people if p.id not in missing]
+    out = (f"Created the group “{chat.title}”, id {utils.get_peer_id(chat)}, with the user and "
+           f"{', '.join(added) or 'nobody else'}. Use that id to send to it.")
+    if missing:
+        out += (f" Not added, because their privacy settings refuse it: "
+                f"{', '.join(names.get(m, str(m)) for m in missing)}. Send them an invite link.")
+    return out
+
+
+def _dialogs_cache_clear():
+    global _dialogs_cache
+    _dialogs_cache = (0.0, [])
+
+
+async def _group(chat):
+    e = await _resolve(chat)
+    if isinstance(e, types.Chat) or (isinstance(e, types.Channel) and e.megagroup):
+        return e
+    raise ToolError(f"{_label(e)} is a {_kind(e) if not isinstance(e, types.Channel) else 'channel'}, "
+                    f"not a group.")
+
+
+async def group_rename(chat: str, title: str) -> str:
+    c = await client()
+    g, title = await _group(chat), title.strip()
+    if not title:
+        raise ToolError("A group needs a title.")
+    old = _name(g)
+    try:
+        if isinstance(g, types.Chat):
+            await c(functions.messages.EditChatTitleRequest(chat_id=g.id, title=title))
+        else:
+            await c(functions.channels.EditTitleRequest(channel=g, title=title))
+    except errors.ChatAdminRequiredError:
+        raise ToolError(f"Only an admin can rename “{old}”.")
+    _dialogs_cache_clear()
+    return f"The group “{old}” is now called “{title}”. Everyone in it sees the change."
+
+
+async def group_members(chat: str, add: list[str] | None = None,
+                        remove: list[str] | None = None) -> str:
+    c = await client()
+    g = await _group(chat)
+    if not (add or remove):
+        raise ToolError("Name the people to add or to remove.")
+    done, refused = [], []
+    for p in await _people(add or []):
+        try:
+            if isinstance(g, types.Chat):
+                await c(functions.messages.AddChatUserRequest(chat_id=g.id, user_id=p, fwd_limit=100))
+            else:
+                await c(functions.channels.InviteToChannelRequest(channel=g, users=[p]))
+            done.append(f"added {_label(p)}")
+        except errors.UserAlreadyParticipantError:
+            done.append(f"{_label(p)} was already in it")
+        except errors.UserPrivacyRestrictedError:
+            refused.append(f"{_label(p)} (privacy settings refuse it: send an invite link)")
+        except errors.ChatAdminRequiredError:
+            refused.append(f"{_label(p)} (only an admin can add people here)")
+    for p in await _people(remove or []):
+        try:
+            await c.kick_participant(g, p)
+            done.append(f"removed {_label(p)}")
+        except errors.ChatAdminRequiredError:
+            refused.append(f"{_label(p)} (only an admin can remove people here)")
+        except errors.UserNotParticipantError:
+            done.append(f"{_label(p)} was not in it")
+    out = f"“{_name(g)}”: " + ("; ".join(done) if done else "nothing changed")
+    if refused:
+        out += ". Not done: " + "; ".join(refused)
+    return out + "."
+
+
+async def group_photo(chat: str, file: str) -> str:
+    c = await client()
+    g = await _group(chat)
+    p = await _local_file(file)
+    if p.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
+        raise ToolError(f"A group photo is a picture (jpg, png or webp), not {p.name}.")
+    photo = types.InputChatUploadedPhoto(file=await c.upload_file(str(p)))
+    try:
+        if isinstance(g, types.Chat):
+            await c(functions.messages.EditChatPhotoRequest(chat_id=g.id, photo=photo))
+        else:
+            await c(functions.channels.EditPhotoRequest(channel=g, photo=photo))
+    except errors.ChatAdminRequiredError:
+        raise ToolError(f"Only an admin can change the photo of “{_name(g)}”.")
+    except errors.PhotoCropSizeSmallError:
+        raise ToolError("That picture is too small for a group photo; use one at least 160×160.")
+    return f"New photo set for “{_name(g)}”. Everyone in it sees the change."
+
+
+async def group_about(chat: str, text: str) -> str:
+    c = await client()
+    g = await _group(chat)
+    text = text.strip()
+    if len(text) > 255:
+        raise ToolError(f"A group's description is at most 255 characters; this is {len(text)}.")
+    try:
+        await c(functions.messages.EditChatAboutRequest(peer=g, about=text))
+    except errors.ChatAboutNotModifiedError:
+        return f"“{_name(g)}” already has that description."
+    except errors.ChatAdminRequiredError:
+        raise ToolError(f"Only an admin can change the description of “{_name(g)}”.")
+    return (f"Description of “{_name(g)}” " + ("cleared." if not text else "set.")
+            + " Everyone in it sees it on the group's info page.")

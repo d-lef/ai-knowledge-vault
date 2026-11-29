@@ -366,6 +366,56 @@ async def pin(chat: str, message_id: int, notify: bool = False) -> str:
 
 
 @tool
+async def group_create(title: str, members: list[str]) -> str:
+    """Create a new group chat with the user and the people named. Only when the
+    user asked for this group.
+
+    `title` is the group's name. Each of `members` is an @username, a person's
+    exact name in the chat list, or an id from chats. Everyone added sees the
+    group at once, and it shows the user as its creator. Returns the new
+    group's id, to send to it. Someone whose privacy settings refuse being
+    added is named in the answer; send them an invite link instead.
+    """
+    return await tg.group_create(title, members)
+
+
+@tool
+async def group_rename(chat: str, title: str) -> str:
+    """Rename a group. Everyone in it sees the change. Only when the user asked."""
+    return await tg.group_rename(chat, title)
+
+
+@tool
+async def group_members(chat: str, add: list[str] | None = None,
+                        remove: list[str] | None = None) -> str:
+    """Add people to a group or remove them from it. Only when the user asked.
+
+    Each name is an @username, a person's exact name in the chat list, or an id
+    from chats. Removing usually needs the user to be the group's admin.
+    """
+    return await tg.group_members(chat, add, remove)
+
+
+@tool
+async def group_photo(chat: str, file: str) -> str:
+    """Set a group's photo (its avatar). Only when the user asked.
+
+    `file` is a picture as send's `files` takes it: an https link, or a path in
+    the server's outbox (a photo attached in the Claude chat goes there through
+    upload_link; one from a message, through download). Everyone in the group
+    sees the change.
+    """
+    return await tg.group_photo(chat, file)
+
+
+@tool
+async def group_about(chat: str, text: str) -> str:
+    """Set a group's description, shown on its info page (at most 255
+    characters; empty clears it). Only when the user asked."""
+    return await tg.group_about(chat, text)
+
+
+@tool
 async def unpin(chat: str, message_id: int) -> str:
     """Unpin one pinned message (the message itself stays). Only when the user
     asked. One message per call; there is no "unpin all"."""
