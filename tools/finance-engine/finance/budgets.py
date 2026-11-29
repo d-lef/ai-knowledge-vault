@@ -29,11 +29,24 @@ ZERO_TAG = "00000000-0000-0000-0000-000000000000"
 
 
 def fetch() -> tuple:
-    """(budget rows, users) as Zenmoney holds them now. The mirror keeps no
-    budgets — they are few and are asked for when needed."""
+    """(budget rows, users, reminder markers) as Zenmoney holds them now. The
+    mirror keeps none of these — they are few and are asked for when needed."""
     answer = mirror._post({"currentClientTimestamp": int(time.time()), "serverTimestamp": 0,
-                           "forceFetch": ["budget", "user"]})
-    return answer.get("budget") or [], answer.get("user") or []
+                           "forceFetch": ["budget", "user", "reminderMarker"]})
+    return answer.get("budget") or [], answer.get("user") or [], answer.get("reminderMarker") or []
+
+
+def scheduled(markers: list, tag: str, start: str, end: str) -> float:
+    """What Zenmoney's scheduled payments (reminders) add to a category's plan
+    in a budget month: every marker of the month, planned or already processed.
+
+    The app's plan for a category is its budget row **plus** these, unless the
+    row is locked (`outcomeLock`). Without taking them off, a monthly rent with
+    a reminder is planned twice: the app shows double the rent as the month's
+    plan, and a sync writes the row back after a hand fix."""
+    return sum((m.get("outcome") or 0) for m in markers
+               if tag in (m.get("tag") or []) and start <= (m.get("date") or "") <= end
+               and m.get("state") in ("planned", "processed"))
 
 
 def app_spent(book, tags, start: str, end: str) -> float:
@@ -48,7 +61,7 @@ def app_spent(book, tags, start: str, end: str) -> float:
     return total
 
 
-def compare(book, rows: list, month: str, start_day: int | None = None) -> list:
+def compare(book, rows: list, month: str, start_day: int | None = None, markers: list = ()) -> list:
     """What Zenmoney's budget for `month` ('2026-10', the budget month that
     starts on `start_day` of it) should be, against what it is.
 
@@ -58,6 +71,10 @@ def compare(book, rows: list, month: str, start_day: int | None = None) -> list:
     counts: `plan = line − what the budget has spent + what the app has
     spent`, so that what the app shows as left is what the budget has left.
     Without it the two drift apart.
+
+    For any month, what Zenmoney's reminders already put into the category's
+    plan (`scheduled`) is taken off the row, unless the row is locked, so the
+    app's plan is the plan and a payment is never planned twice.
     """
     year, mon = int(month[:4]), int(month[5:7])
     sd = start_day or book.month_start
@@ -82,6 +99,8 @@ def compare(book, rows: list, month: str, start_day: int | None = None) -> list:
             tags = lines[("monthly", name)]
             plan = round(line - book.spent(tags, start, today)[0] + app_spent(book, tags, start, today))
         row = have.get(tag)
+        if not (row or {}).get("outcomeLock"):
+            plan = round(plan - scheduled(markers, tag, start, end_month))
         out.append({"name": name, "tag": tag, "line": line, "plan": plan,
                     "zen": round((row or {}).get("outcome") or 0), "row": row})
     return out
@@ -105,18 +124,18 @@ def follow(book, names) -> tuple:
     month say the same, for these lines. Only the current month — the months
     behind are history, and the ones ahead are written when they come.
     Returns (month, [lines written])."""
-    rows, users = fetch()
-    start = next((u.get("monthStartDay") for u in users if not u.get("parent")), None) or 1
+    fetched = fetch()
+    start = next((u.get("monthStartDay") for u in fetched[1] if not u.get("parent")), None) or 1
     month = current_month(book.today, start)
-    return month, push(book, month, only=set(names), fetched=(rows, users), start_day=start)
+    return month, push(book, month, only=set(names), fetched=fetched, start_day=start)
 
 
 def push(book, month: str, only=None, fetched=None, start_day: int | None = None) -> list:
     """Write the differing rows. `only` limits it to these line names.
     Returns the lines written, as compare() gave them."""
-    rows, users = fetched or fetch()
+    rows, users, markers = fetched or fetch()
     owner = next((u["id"] for u in users if not u.get("parent")), None) or (users[0]["id"] if users else None)
-    todo = [d for d in compare(book, rows, month, start_day)
+    todo = [d for d in compare(book, rows, month, start_day, markers)
             if d["plan"] != d["zen"] and (only is None or d["name"] in only)]
     if not todo:
         return []

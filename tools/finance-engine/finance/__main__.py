@@ -55,14 +55,14 @@ def main(argv: list[str]) -> int:
                 conn.close()
             if note:
                 print(note)
-            rows, users = budgets.fetch()
+            rows, users, markers = budgets.fetch()
             start = next((u.get("monthStartDay") for u in users if not u.get("parent")), None) or 1
             month = next((a for a in rest if not a.startswith("-")), None) or budgets.current_month(book.today, start)
             if "--push" in rest:
-                done = budgets.push(book, month, fetched=(rows, users), start_day=start)
+                done = budgets.push(book, month, fetched=(rows, users, markers), start_day=start)
                 print(f"{month}: {len(done)} budgets written" + "".join(f"\n  {d['name']}: {d['zen']} -> {d['plan']}" for d in done))
             else:
-                for d in budgets.compare(book, rows, month, start):
+                for d in budgets.compare(book, rows, month, start, markers):
                     print(f"  {d['name']}: Zenmoney {d['zen']}, plan {d['plan']}" + ("" if d["zen"] == d["plan"] else "  <- differs"))
         else:
             print(f"No command '{cmd}'.\n" + __doc__)

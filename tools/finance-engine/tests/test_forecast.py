@@ -158,6 +158,19 @@ check("so the app's left equals the budget's left", round(cafe_cmp["plan"] - app
 past = {d["name"]: d for d in budgets.compare(b, [], "2026-10", 8)}
 check("a budget month that is over is written as the plan says", past["Cafes"]["plan"] == past["Cafes"]["line"])
 
+# A Zenmoney reminder already puts its payment into the app's plan: the row carries only the rest.
+tag = cafe_cmp["tag"]
+mk = [{"tag": [tag], "date": "2026-11-09", "state": "processed", "outcome": 1000},
+      {"tag": [tag], "date": "2026-12-01", "state": "planned", "outcome": 500},
+      {"tag": [tag], "date": "2026-12-10", "state": "planned", "outcome": 700},     # next budget month
+      {"tag": [tag], "date": "2026-11-20", "state": "deleted", "outcome": 900}]
+withr = {d["name"]: d for d in budgets.compare(b, [], "2026-11", 8, mk)}["Cafes"]
+check("a reminder's payment in the budget month is taken off the row, so it is not planned twice",
+      withr["plan"] == cafe_cmp["plan"] - 1500, (withr["plan"], cafe_cmp["plan"]))
+locked = {d["name"]: d for d in budgets.compare(b, [{"date": "2026-11-01", "tag": tag, "outcome": 1, "outcomeLock": True}],
+                                                "2026-11", 8, mk)}["Cafes"]
+check("a locked row is the whole plan: reminders are not taken off", locked["plan"] == cafe_cmp["plan"], locked)
+
 # A plan line with no payee is refused in words.
 config.PLAN_FILE.write_text(PLAN.replace("payee: Alex\n", ""), encoding="utf-8")
 check("a receivable without a payee is a problem, not a guess",
