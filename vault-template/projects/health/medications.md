@@ -3,7 +3,10 @@ project: health
 # Medications
 
 What was **taken**, for what, and how faithfully. Supplements too. An entry is
-one course of one drug; a new dose is a new entry.
+one course of one drug; a new dose is a new entry. A prescription is entered
+the day it is written, `taken: not taken` until it is started, so the method
+can judge it by its result (method, rule 4). The predicted effect and how it
+will be judged go in the problem's project notes.
 
 ## Entry shape
 

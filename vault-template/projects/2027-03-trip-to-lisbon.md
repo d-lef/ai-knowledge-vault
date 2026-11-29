@@ -8,7 +8,7 @@ was: 2027-03-lisbon-city-break
 
 Four days in Lisbon with a partner, 12-15 March 2027. Planned with
 [plan-a-trip](me/plan-a-trip.md).
-Standing travel rules are in [Household](household.md#travel).
+Standing travel rules are in [Travel](travel.md).
 
 ## Decisions
 - City break, no beach days; walking and food are the point *(direct, as_of 2026-12-01)*

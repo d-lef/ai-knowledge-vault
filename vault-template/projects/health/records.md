@@ -3,7 +3,10 @@ project: health
 # Health records
 
 What was **measured**: lab values, imaging, endoscopy, pathology, an exam's
-findings, a home measurement. Never a conclusion; that is an opinion.
+findings, a home measurement. Never a conclusion; that is an opinion. A
+doctor's physical examination is a record (`kind: exam`): what was seen, felt
+or heard, with who examined and when. The original paper or photo is on the
+drive; `file:` says where.
 
 ## Entry shape
 

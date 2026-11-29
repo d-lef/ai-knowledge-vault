@@ -5,6 +5,9 @@ project: health
 What a clinician **concluded**: a diagnosis, a cause, a recommendation. Each has
 a status. **Never deleted**: a refuted opinion is the record of why something
 was ruled out. A doctor's paper records what the doctor wrote, not what is true.
+One entry per conclusion: a visit that gives a diagnosis and two
+recommendations makes three entries, each with its own status. Spoken
+conclusions count as much as written ones.
 
 ## Entry shape
 

@@ -26,7 +26,7 @@ people keep their disagreements: Shared, Me, Them, Unresolved.
 - <a parked disagreement, with both positions. Not a consensus> *(direct)*
 
 ## Travel
-- <standing travel rules: hotel bar, flight times, no-go places> *(direct)*
+- Standing travel rules have their own shared area: [travel](travel.md).
 
 ## Projects working on this area
 - <link to a project's notes while it is open, e.g. [Move to a bigger flat](2027-05-move-to-a-bigger-flat.md)>

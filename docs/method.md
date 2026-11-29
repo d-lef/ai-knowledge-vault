@@ -62,13 +62,18 @@ projects/
     taste.md                 standing preferences in books, film, games
     taste-ledger.md          the items consumed, with a schema
     working-with-me.md       your skills, listed with when to read each
-    plan-a-trip.md           one skill
+    plan-a-trip.md           skills: how a recurring job is done
+    writing-voice.md  writing-method.md  office-visit.md
   partner/                   the second person's area (shared vault only)
     partner.md               their profile; owner: partner
   people/
     people.md                the people area: how person files are kept
     sam-rivera.md            one file per person
   household.md               an area, shared for editing
+  travel.md                  shared travel rules, read as a skill before any trip
+  family-documents/          personal data and document numbers, per person
+  family-finances/           the plan, the categories, the forecast rules
+    family-finances.md  plan.md  categories.md
   health/                    an area with a method and three ledgers
     health.md  method.md  records.md  opinions.md  medications.md
   2027-03-trip-to-lisbon.md  a project

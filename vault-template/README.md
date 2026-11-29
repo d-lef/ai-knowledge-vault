@@ -15,11 +15,19 @@ What is true about my life, kept so that any AI in any session already knows it.
 - `README.md`, `AGENTS.md`: the only files at the top. Everything else is the
   notes of a project or an area under `projects/`.
 - [`projects/me/`](projects/me/me.md): my area. My profile (`me.md`), my
-  taste and its ledger, my skills (`working-with-me.md` lists them).
+  taste and its ledger, my skills (`working-with-me.md` lists them: writing
+  as me, planning a trip, an office visit).
 - [`projects/partner/`](projects/partner/partner.md): the second person's
   area, owned by them (only in a shared vault).
 - [`projects/people/`](projects/people/people.md): everyone else, one file each.
 - [`projects/household.md`](projects/household.md): an area, shared for editing.
+- [`projects/travel.md`](projects/travel.md): how we travel, read as a skill
+  before any trip; shared.
+- [`projects/family-documents/`](projects/family-documents/family-documents.md):
+  personal data and document numbers, a section per person; the AI fills forms
+  from it.
+- [`projects/family-finances/`](projects/family-finances/family-finances.md):
+  the plan, the categories, and how the one forecast is computed.
 - [`projects/health/`](projects/health/health.md): an area with a method and
   three ledgers.
 - [`projects/2027-03-trip-to-lisbon.md`](projects/2027-03-trip-to-lisbon.md):

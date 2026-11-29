@@ -8,9 +8,13 @@ AI surface points here instead of keeping its own copy, so a rule lives in one
 place and is fixed in one place.
 
 ## Skills
-- [plan-a-trip](plan-a-trip.md): before planning any trip.
-<!-- Add one line per skill as you write them, e.g. writing-voice (before any
-     message written as me), writing-method. -->
+- [writing-voice](writing-voice.md) and [writing-method](writing-method.md):
+  both, before drafting or sending any message as me or for me.
+- [plan-a-trip](plan-a-trip.md): before planning any trip, with the shared
+  [travel](../travel.md) rules.
+- [office-visit](office-visit.md): before preparing a visit to an office or a
+  bank.
+<!-- Add one line per skill as you write them. -->
 
 ## How skills are kept
 - One file per kind of work, in `projects/me/`, listed above with when to read it.

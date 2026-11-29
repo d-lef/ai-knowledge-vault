@@ -23,4 +23,4 @@ the whole folder is Alex's.
 
 ## Pointers
 - Taste: `projects/partner/taste` before recommending anything to Alex.
-- Household and travel: `projects/household`, shared by both of us.
+- Household and travel: `projects/household` and `projects/travel`, shared by both of us.

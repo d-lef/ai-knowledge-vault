@@ -50,7 +50,7 @@ server (Telegram) that shows how a LifeOS-connected tool is built.
 - **Reads never dead-end.** A miss returns the menu of everything there is, so
   the AI picks the right file instead of giving up.
 - **Skills are files in your area.** "How to write as me", "how to plan a
-  trip": checklists in `projects/me/`, listed in `working-with-me.md`, that any
+  trip", "how to prepare an office visit": checklists in `projects/me/`, listed in `working-with-me.md`, that any
   AI loads before that kind of task.
 - **Health is an area with a method.** A file that tells the AI how to reason
   about your health (protocols, a challenger pass, red flags), and three
@@ -65,15 +65,22 @@ server (Telegram) that shows how a LifeOS-connected tool is built.
 - **Every read and write is logged.** Writes are git commits authored by the
   surface; reads go to an access log kept outside the repository.
 
-The full method is in [docs/method.md](docs/method.md).
+The full method is in [docs/method.md](docs/method.md); what it is used for
+day to day (health, documents and forms, office visits, family finances,
+writing as you, recommendations, trips, a shared household) is in
+[docs/use-cases.md](docs/use-cases.md); why plain markdown and not a vector
+store, a graph or an agent-memory framework is in
+[docs/memory-research.md](docs/memory-research.md).
 
 ## What is in this repository
 
 | Path | What it is |
 |---|---|
 | [docs/method.md](docs/method.md) | The methodology, in full |
+| [docs/use-cases.md](docs/use-cases.md) | Eight use cases, each with its problem, its files and its method |
+| [docs/memory-research.md](docs/memory-research.md) | The agent-memory approaches considered, and why this design was chosen |
 | [docs/server.md](docs/server.md) | The contract of the knowledge tools (`knowledge_read`, `knowledge_write`, `knowledge_share`), so you can implement a server |
-| [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, taste ledger, skills), a partner's area, people, a shared area, a health area, an example project |
+| [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, taste and its ledger, skills: writing as you, planning a trip, an office visit), a partner's area, people, shared areas (household, travel, family documents, family finances), a health area with its method and three ledgers, an example project. Fictional data only |
 | [tools/telegram-mcp/](tools/telegram-mcp/) | A remote MCP server that gives Claude your own Telegram account, built to sit beside a LifeOS vault |
 
 A standalone knowledge MCP server is planned. The original one is part of a

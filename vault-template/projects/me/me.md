@@ -25,7 +25,10 @@ else. Nothing about one purchase or one trip.
 
 ## Pointers
 - Skills: `projects/me/working-with-me` lists how I want each recurring kind of work done. Read the skill before that work.
-- Trips: follow `projects/me/plan-a-trip` before planning any trip.
+- Trips: read `projects/travel` and follow `projects/me/plan-a-trip` before planning any trip.
+- Writing as me: read `projects/me/writing-voice` and `projects/me/writing-method` before any message as me.
+- Documents: copy personal data from `projects/family-documents`; never ask for what is there.
+- Money: `projects/family-finances`; numbers are computed by the tool, never estimated.
 - Health: read `projects/health/method` before reasoning about any symptom, result, doctor, drug or treatment.
 - People: `projects/people`, one file each. Read the file before asking about someone.
 - Taste: `projects/me/taste` and `projects/me/taste-ledger` before recommending anything to read, watch or play.
