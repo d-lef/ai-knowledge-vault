@@ -1,0 +1,7 @@
+# Pinned versions known to work together. Some hosts with old CPUs cannot run newer wheels.
+telethon==1.42.0
+mcp==1.26.0
+uvicorn[standard]==0.40.0
+python-dotenv
+python-multipart
+tzdata  # time zone data where the OS has none (Windows)

@@ -1,0 +1,25 @@
+# Core
+
+Read into every conversation, so it stays short: who I am, how to work with me,
+and a one-line pointer to everything else. Nothing about one purchase or one trip.
+
+<!-- Replace every <placeholder>. Delete lines that do not apply.
+     An AI can fill this in by interviewing you: see the starter's README. -->
+
+## Who I am
+- Name: <the name I go by> *(direct, as_of YYYY-MM-DD)*
+- Lives in: <city, country>, since <year> *(direct, as_of YYYY-MM-DD)*
+- Languages: <languages, and which one I write to AI in> *(direct)*
+- Work: <role, kind of company, in one line>; details in `50-work` if needed *(direct)*
+- Household: <who I live with: partner, children, pets>; see `projects/household` *(direct)*
+
+## How to work with me
+- <How I want answers: short and direct, or full reasoning> *(direct)*
+- <Options with trade-offs and a recommendation, or a single answer> *(direct)*
+- <What I never want: e.g. reminders, emojis, being asked for facts that are already written down> *(direct)*
+
+## Pointers
+- Health: read `projects/health/method` before reasoning about any symptom, result, doctor, drug or treatment.
+- Trips: follow `05-working-with-me/plan-a-trip` before planning any trip.
+- People: `99-people/`, one file each. Read the file before asking about someone.
+- Taste: `40-taste` and `40-taste-ledger` before recommending anything to read, watch or play.

@@ -1,0 +1,21 @@
+# Template unit: one instance per Telegram account.
+# Replace <user> and <app-home> (e.g. /home/<user>/telegram-mcp), then:
+#   sudo cp deploy/telegram-mcp@.service /etc/systemd/system/
+#   sudo systemctl enable --now telegram-mcp@<name>
+[Unit]
+Description=Telegram MCP server for one account (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<user>
+WorkingDirectory=<app-home>
+EnvironmentFile=<app-home>/instances/%i/.env
+Environment=MCP_DATA_DIR=<app-home>/instances/%i
+ExecStart=<app-home>/.venv/bin/uvicorn server:app --host 127.0.0.1 --port ${MCP_PORT}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

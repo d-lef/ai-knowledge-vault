@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Log an instance's Telegram account in on the server: bin/login <instance>
+# Run from your own machine, in a real terminal — it asks for the phone number,
+# the code from the Telegram app, and the two-step password if there is one.
+# Usage: DEPLOY_HOST=<ssh host> [APP_HOME=<path on server>] bin/login <instance>
+set -euo pipefail
+i=${1:?usage: bin/login <instance>}
+host=${DEPLOY_HOST:?set DEPLOY_HOST to the ssh host of your server}
+home=${APP_HOME:-'$HOME/telegram-mcp'}
+ssh -t "$host" "cd $home && .venv/bin/python login.py $i && sudo systemctl restart telegram-mcp@$i"

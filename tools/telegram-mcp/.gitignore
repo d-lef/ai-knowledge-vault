@@ -1,0 +1,9 @@
+instances/
+data/
+.venv/
+__pycache__/
+.venv-check/
+.env
+*.session
+oauth_state.json
+transcripts.db
