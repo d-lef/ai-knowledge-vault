@@ -1,7 +1,9 @@
+project: me
+
 # Taste
 
 Standing preferences in books, films, series and games: what I like and **why**.
-Rules only. Every single item goes in [40-taste-ledger](40-taste-ledger.md).
+Rules only. Every single item goes in [taste-ledger](taste-ledger.md).
 
 <!-- Example lines. Replace them with your own; an AI fills this file as it
      learns which preferences hold beyond one item. -->

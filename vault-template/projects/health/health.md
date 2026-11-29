@@ -1,4 +1,4 @@
-project: 3
+project: health
 state: area
 
 # Health
@@ -17,7 +17,7 @@ with a pointer to the opinion), conditions, allergies, the current protocol. The
 AI's readings, hypotheses and experiments go in the project working on a problem.
 
 ## Baseline
-- Born: see `00-core` · Height: <cm> · Blood type: <if known> *(document)*
+- Born: see `projects/me/me` · Height: <cm> · Blood type: <if known> *(document)*
 - Allergies: <none known / list> *(direct, as_of YYYY-MM-DD)*
 
 ## Conditions
@@ -31,4 +31,4 @@ AI's readings, hypotheses and experiments go in the project working on a problem
 - Recurring headaches: [Fix the headaches](../2027-02-fix-the-headaches.md) -->
 
 ## Doctors and clinics
-- <name, specialty, where, how to book>; person file in `99-people/` if they matter beyond one visit *(direct)*
+- <name, specialty, where, how to book>; person file in `projects/people/` if they matter beyond one visit *(direct)*

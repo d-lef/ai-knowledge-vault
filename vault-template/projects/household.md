@@ -1,9 +1,13 @@
-project: 2
+project: household
 state: area
+access: edit
 
 # Household
 
 *(Example area. Keep the structure, replace the content.)*
+
+Shared for editing (`access: edit`): both people's AIs read and write it. The
+owner is the vault's default owner, since the file names none.
 
 Joint facts about the home and the people in it. Facts that belong to two
 people keep their disagreements: Shared, Me, Them, Unresolved.

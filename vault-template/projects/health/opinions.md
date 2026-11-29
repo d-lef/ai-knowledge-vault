@@ -1,3 +1,5 @@
+project: health
+
 # Health opinions
 
 What a clinician **concluded**: a diagnosis, a cause, a recommendation. Each has

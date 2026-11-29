@@ -1,9 +1,10 @@
 # The LifeOS method
 
 How a personal knowledge vault is organised so that every AI you use shares one
-memory, and why each rule is the way it is.
+memory, how projects and areas hold everything you do, and why each rule is the
+way it is.
 
-## 1. One memory, many surfaces
+## 1. One memory for every AI surface
 
 The problem is not retrieval; it is absence. Every AI conversation starts from
 zero, and whatever is learned in it evaporates. The fix is one store that every
@@ -14,11 +15,14 @@ surface reads and writes: the phone app, the desktop app, Claude Code, a bot.
   AIs diverge within the hour. A git remote keeps an off-site copy; every write
   pushes to it.
 - **No AI in the store.** No embeddings, no extraction model. The store is
-  files and git, so it costs nothing, survives any provider, and behaves the
+  markdown and git, so it costs nothing, survives any provider, and behaves the
   same under any model. The intelligence is whichever model is driving.
-- **The core file is injected, not fetched.** `00-core.md` goes into every
+- **The profile is injected, not fetched.** `projects/me/me.md` goes into every
   conversation, whether or not the model thinks to ask. A model cannot be
   relied on to call a read tool unprompted; a few hundred words of context can.
+- **The AI maintains it, during normal conversation.** The owner never "updates
+  the system". A preference, a constraint, a conclusion or a correction is
+  written down when it is said. Corrections are the most valuable writes.
 
 ### Why not a vector store, a graph, or a database
 
@@ -36,68 +40,164 @@ surface reads and writes: the phone app, the desktop app, Claude Code, a bot.
   entries or 25,000 tokens, build an index beside it. The markdown stays the
   source of truth; delete the index and it rebuilds.
 
+### Store what has no other home; query what has one
+
+Your calendar, mail and bank already hold their own truth, and a copy rots
+within a month. Store the interpretation: "two big trips a year" is knowledge,
+the 28 October flight is calendar. "The savings target is X and here is why it
+is at risk" is knowledge; the line in the budget is the budget's. Store, because
+there is no other home: health records, taste, principles, decisions, what a
+partner will not tolerate.
+
 ## 2. Layout
 
 ```
-AGENTS.md          how an AI must write here (the schema of the vault)
-index.md           navigation
-log.md             what changed, when, and by which surface
-00-core.md         who you are and how to work with you. Read into every conversation
-05-working-with-me/  procedures: how a recurring kind of work is done
-40-taste.md        standing preferences in books, film, games
-40-taste-ledger.md the items consumed, with a schema
-60-principles.md   how you want to think (optional)
-99-people/         one file per person
-projects/          notes of every project and area
+README.md                    what the vault is; where things are
+AGENTS.md                    how an AI must write here
+.gitignore                   admits only .md files
+projects/
+  README.md                  how notes files are kept
+  me/
+    me.md                    your profile. Read first, in every conversation
+    taste.md                 standing preferences in books, film, games
+    taste-ledger.md          the items consumed, with a schema
+    working-with-me.md       your skills, listed with when to read each
+    plan-a-trip.md           one skill
+  partner/                   the second person's area (shared vault only)
+    partner.md               their profile; owner: partner
+  people/
+    people.md                the people area: how person files are kept
+    sam-rivera.md            one file per person
+  household.md               an area, shared for editing
+  health/                    an area with a method and three ledgers
+    health.md  method.md  records.md  opinions.md  medications.md
+  2027-03-trip-to-lisbon.md  a project
 ```
 
-Numbers give stable ordering and stable reference, not a sequence. A topic that
-outgrows one file becomes a folder.
-
-**What goes in `00-core.md`.** Who you are and how to work with you, plus a
-one-line pointer to everything else. It is in every prompt, so it must stay
-short. Document numbers, a purchase diary or the details of one trip do not
-belong there: they are read when needed from their own files.
+- **Only system files sit at the top**: `README.md` and `AGENTS.md`. Everything
+  else is the notes of a project or an area, including the files about each
+  person who uses the vault.
+- **A person's files are their area.** Everything about you (profile, taste,
+  work, principles, how you want to be worked with, your skills) sits in
+  `projects/me/`. The profile, `me.md`, is the one file every session reads
+  first. Other people are an area too: `projects/people/`.
+- **No numbers in names.** The object's name orders and identifies a file;
+  a number only fixed its place in a listing.
+- **What goes in the profile.** Who you are and how to work with you, plus a
+  one-line pointer to everything else. It is in every prompt, so it stays
+  short. Document numbers, a purchase diary or the details of one trip do not
+  belong there; they are read when needed from their own files.
+- **No index file and no change log in the vault.** The README says where
+  things are, and the read tool's menu lists every file. Git history is the log
+  of writes; the server keeps a separate log of reads (§13).
 
 ## 3. Projects and areas: PARA on one object
 
 PARA usually means Projects, Areas, Resources, Archive. LifeOS uses three:
-**open loops (projects), areas, archive**, and no Resources. The test for being
-in the system at all is **actionability**: something is being done, or kept at
-a standard, and what is written helps do it. What is neither is not archived;
-it is somewhere else.
+**open loops (projects), areas, archive**, and no Resources.
 
-- **A project and an area are one object.** A project has an end; an area does
-  not (household, health, money, documents). Either can be archived. There is
-  no second mechanism for areas.
-- **A project is never the child of an area.** They sit at the same level. When
-  a project works on an area (fixing a back problem, under health), the area's
-  notes carry one line linking to the project, and the project links back. The
-  area keeps facts; the project keeps the investigation: the hypotheses, the
-  experiments, what was tried. When the project closes, what outlives it is
-  copied into the area.
+- **The test for being in the system at all is actionability**: something is
+  being done, or kept at a standard, and what is written helps do it, now or
+  the next time. What is neither is not archived; it is somewhere else (a
+  books folder, a reference library), outside the system.
+- **A project and an area are one object, with a status.** A project has an
+  end; an area does not (a person, the household, health, money, documents).
+  Either can be archived, and an archived area has an end like anything else.
+  There is no second mechanism for areas.
+- **The object has three things, whatever its status**: its actions (in the
+  task system), its notes (in the vault), its files (in a folder on the drive).
+  The same name joins all three.
+- **The status is a line in the notes**: `state: open`, `state: area` or
+  `state: archived`. If you run a task system, it holds the status and the
+  vault reads it from there; the `state:` line is for a vault without one.
+  **Status is not in the path**: the notes never move when a project becomes
+  an area or is archived, so nothing that mentions them breaks.
+- **A project is never the child of an area.** They sit at the same level.
+  While a project works on an area (fixing a back problem, under health), the
+  area's main file carries one line linking to the project, and the project
+  links back. The area keeps facts; the project keeps the investigation: the
+  hypotheses, the experiments, what was tried. The link stays after the
+  project closes.
+- **Past rounds stay separate.** Three passport renewals are three archived
+  projects, not one running area. What was learned in each is copied into the
+  area when it closes.
 - **Names.** A project is named for what is being done ("Get back in shape",
-  "Renew the passport"). An area is a noun ("Household", "Health"). Trips are a
-  fine exception: "Trip to Lisbon".
-- **Notes live under `projects/`.** A file opens with `project: <id>`, the
-  object's id in your task system, or a short slug if you have none. An object
-  with several files gets a folder whose main file has the folder's name
-  (`projects/health/health.md` beside `projects/health/records.md`).
-- **Old names are kept** on a `was:` line, so a read by an old name still finds
-  the file.
+  "Renew the passport"). An area is a noun ("Household", "Health"). Trips are
+  the one exception: "Trip to Lisbon". A name starts with one capital letter;
+  proper names keep theirs. A dated project's file and folder start with the
+  year and month it started: `2027-03-trip-to-lisbon.md`.
+- **Anything undone is a task, never a line in the notes.** The vault holds
+  what is true, the task system what is undone; a project's notes join the two.
 - **Where a fact goes.** Ask: *will this still be true when the thing being
   worked on is finished?* Yes: a standing preference, a constraint, a
-  conclusion, so it goes in an area or a root file. No: a price, a candidate,
-  an order number, what was tried on Tuesday, so it goes in the project's notes.
-- **Anything undone is a task, not a line in the notes.** If you run a task
-  system, the vault holds what is true and the task system holds what is
-  undone; a project's notes join the two.
-- **Files (scans, PDFs) are not stored in the vault.** They live wherever your
-  files already live (a cloud drive folder per project or area). When an AI
-  handles a file, it writes what the file is and what in it matters into the
-  object's notes. The note is what gets read later.
+  conclusion, so it goes in an area. No: a price, a candidate, an order number,
+  what was tried on Tuesday, so it goes in the project's notes.
+- **Closing a project** sorts its notes once: what outlives it is copied into
+  the right area, the status becomes archived, and the notes stay where they
+  are. They are the record for next time.
 
-## 4. Provenance: who said it, and when
+### Notes are joined by a `project:` line
+
+Every notes file opens with a few `key: value` lines, then a blank line, then
+its `# title`:
+
+```
+project: trip-to-lisbon
+state: open
+was: 2027-03-lisbon-city-break
+
+# Trip to Lisbon
+```
+
+- `project:` is the object's id in your task system, or a short slug if you
+  have none. That line is the whole join; no table, no folder convention.
+- **One object, one file**: `projects/<name>.md`. An object that needs a second
+  file (a ledger, a plan, a skill) becomes a folder whose main file has the
+  folder's name, `projects/health/health.md` beside `projects/health/records.md`.
+  Every file in the folder opens with the same `project:` line.
+- **An area gets notes exactly as a project does**: on the first write.
+- The object's name, when you have a task system, is looked up from it at read
+  time, not stored.
+
+### `was:` keeps old names working
+
+When a file is renamed or moved, its old names go on a `was:` line
+(comma-separated). The read and write tools match it, so an AI or a note that
+still says the old name reaches the new file. No stub file, no pointer file,
+no redirect: one line in the file itself.
+
+### A project's cost (optional)
+
+If you track spending, a project's plan is a `## Budget` table in its notes,
+one row per thing to pay for (item, date, category, plan, status). What was
+actually spent is never typed into it: each payment in your bank or budget
+ledger is attached to one project by its id, and the fact is read from the
+ledger every time.
+
+## 4. Files live on the drive, never in the vault
+
+**The vault is markdown only.** Its `.gitignore` admits nothing but `.md` files
+(and itself), so a photo or a PDF cannot be committed by accident.
+
+- **Photos, scans and PDFs live on a cloud drive, in the folder of the object
+  they belong to**: `1 - Open loops/<project>`, `2 - Areas/<area>`,
+  `3 - Archive/<object>`. The folder has the same name as the object.
+- **A folder is created on the first file, never with the object.** Most
+  projects never need one.
+- **The folder follows the object.** Archiving a project moves its folder to
+  the archive under the same name; an area losing its end gets its folder moved
+  back. An archived area keeps its plain name, with no date added. A folder
+  never creates an object.
+- **A file is named for what it is**: `YYYY-MM-DD Source – What`.
+- **The note is what gets read.** When an AI handles a file, it writes into the
+  object's notes what the file is, what in it matters, and where it is, while
+  the context is fresh. Nobody opens a PDF later to learn what it says.
+- **A confirmation that arrived by email stays an email.** The notes say what
+  it confirms, in the words that matter, with a link to the message. Only what
+  must be shown or shared (a boarding pass, a policy, a contract) goes to the
+  object's folder.
+
+## 5. Provenance: who said it, and when
 
 Every fact that could be wrong, contested, or could change carries markers,
 inline after the fact.
@@ -115,17 +215,23 @@ Plus `as_of` with a date.
   it with its date, and add the new one. A budget ceiling that went from 200 to
   400 in one afternoon is a fact with a history, and the history is what lets an
   AI push back next time.
-- **Keep disagreements.** Facts shared by two people go under `## Shared`,
-  `## Me`, `## Them`, `## Unresolved`. Merging everything into "we" destroys the
-  entries that do the work. A parked argument is not a consensus.
+- **Domain first, subject inside.** Retrieval is by topic, so the file is the
+  topic and the person is a heading inside it. Facts shared by two people go
+  under `## Shared`, `## Me`, `## Them`, `## Unresolved`. Merging everything
+  into "we" destroys the entries that do the work. A parked argument is not a
+  consensus.
 - **Trust tiers.** In health, a lab result outranks a doctor's remark, which
-  outranks an internet diet. `inferred` never outranks either.
+  outranks an internet diet. *(inferred)* never outranks either.
+- **Nothing derivable is stored.** No ages, no counts, no status that can be
+  computed. A birthday is `date_of_birth:`; the read tool renders the age on
+  the way out, and a `date_of_death` switches it to "died …, aged …". A derived
+  value must know when deriving it is wrong.
 
-## 5. Ledgers: items with a schema
+## 6. Ledgers: items with a schema
 
 Some topics split in two: a prose file of **rules** and a companion file of
-**items**. Taste is the classic one: `40-taste.md` says what you like and why;
-`40-taste-ledger.md` lists every book, film and game with a verdict.
+**items**. Taste is the classic one: `taste.md` says what you like and why;
+`taste-ledger.md` lists every book, film and game with a verdict.
 
 - **An item never goes in the rules file.** One film is not a preference. When
   an item is reported, it goes in the ledger; then the AI asks whether it
@@ -145,10 +251,11 @@ Some topics split in two: a prose file of **rules** and a companion file of
   ````
 
   `under` names the section holding the entries (a top-level `# Items`
-  heading); each entry is a `##` heading under it, followed by `key: value` lines. `*` marks a required field; listed values are
-  the only ones allowed; a bare field is free text; a field the block does not
-  name is refused. A rejected write comes back with the allowed values, so the
-  model is corrected by the file instead of believed.
+  heading); each entry is a `##` heading under it, followed by `key: value`
+  lines. `*` marks a required field; listed values are the only ones allowed; a
+  bare field is free text; a field the block does not name is refused. A
+  rejected write comes back with the allowed values, so the model is corrected
+  by the file instead of believed.
 - **The schema lives in the file, not in the tool.** The tool knows no field of
   any ledger. A new ledger is a new file with its own block.
 - **Only entries a write adds or changes are checked**, so one old bad entry
@@ -159,45 +266,41 @@ Some topics split in two: a prose file of **rules** and a companion file of
   can be true and still not worth a field. What earns one is a different
   recommendation, not a different feeling.
 
-## 6. People
+## 7. People
 
-`99-people/` holds one file per person you need to remember something about:
-family, friends, colleagues, your barber.
+People are an area, `projects/people/`: its main file `people.md` says how
+person files are kept, and each person has one file beside it. Family,
+friends, colleagues, your barber: anyone you need to remember something about.
 
-- The file opens with `# <the name you use for them>` and then **one line
-  saying who they are to you**. That line is what the list of people shows, so
-  an AI knows who exists without opening every file.
+- A person file opens with `project: people`, then `# <the name you use for
+  them>` and **one line saying who they are to you**. That line is what the
+  list of people shows, so an AI knows who exists without opening every file.
 - Every other fact (email, phone, address, what they like) is a bullet in their
   file, marked *(proxy)*.
-- A birthday is `date_of_birth: YYYY-MM-DD`. **Never an age**: the read tool
-  renders "age 57, birthday in 294 days" on the way out. A `date_of_death`
-  switches it to "died …, aged …". A derived value must know when deriving it
-  is wrong.
-- A group is a section in `groups.md` listing members by name; their details
+- A birthday is `date_of_birth: YYYY-MM-DD`, never an age (§5).
+- A group is a section in `people.md` listing members by name; their details
   stay in their own files.
-- **Nothing derivable is stored**, anywhere: no ages, no counts, no status that
-  can be computed. Stored derivations drift, and a confidently wrong age is
-  worse than none.
+- The people who use the vault are not here: each has an area of their own.
 
-## 7. Reads never dead-end
+## 8. Reads never dead-end
 
-- A read with no arguments returns the index, the list of files, one line per
-  person, and the open projects and areas.
+- A read with no arguments returns the menu: every readable file, one line per
+  person, the open projects and areas, and each folder's rules.
 - A read of a name that does not exist returns that same menu, with a near
-  match if there is exactly one.
+  match if there is exactly one. A name on a `was:` line finds its file.
 - Search returns the best sections with their heading paths, then pointers to
-  the rest, within a fixed budget. It is still keyword search (with ranking by
-  rarity and matching across scripts), never embeddings.
-- A folder says how its files are kept in its own `README.md`, shown with the
-  list and with any refusal. The rules for an area live in the area, so every
-  surface sees them, not just one agent's instructions.
+  the rest, within a fixed budget. It is keyword search (with ranking by rarity
+  and matching across scripts), never embeddings.
+- A folder says how its files are kept in its main file or its `README.md`,
+  shown with the list and with any refusal. The rules for an area live in the
+  area, so every surface sees them, not just one agent's instructions.
 
-## 8. Writing
+## 9. Writing
 
 - **Small, dense, well titled.** Retrieval happens by reading; a good heading is
   worth more than a good index.
-- **A new file opens with its title**, `# <name>`. The tool refuses one that
-  does not.
+- **A new file opens with its `project:` line and its title**, `# <name>`. The
+  tool refuses one that does not.
 - **Append inside the existing section** on a topic rather than starting a
   second one. A second section on a topic the file already covers is the most
   common mistake.
@@ -206,24 +309,26 @@ family, friends, colleagues, your barber.
   right fact and move on.
 - **Do not write**: the conversation itself, a summary of what the AI just said,
   anything undone, or copies of data that lives elsewhere (calendar, mail, bank).
-- **Every write records which surface made it** (git author and a column in
-  `log.md`), so "who writes best?" can be answered from the history.
+- **Every write is a commit** whose author is the surface that made it
+  (`claude-app`, `claude-code`, `bot`), so "who writes best?" can be answered
+  from the history.
 
-## 9. Skills as files
+## 10. Skills are files in a person's area
 
 How you want a recurring kind of work done (writing as you, planning a trip,
-laying out travel in the calendar) is a **file in the vault**, read in full
+laying out travel in the calendar) is a **file in your own area**, read in full
 before that work. Not a skill inside one assistant, which only that assistant
 sees.
 
-- One file per kind of work, in `05-working-with-me/`, or under the area it
-  belongs to (`projects/travel.md`, section "How to plan a trip").
-- `00-core.md` carries a one-line pointer to each, because it is the one file
-  every session is given.
-- A correction the owner makes is written into that file, in the same turn,
+- One file per kind of work, in `projects/me/` (`plan-a-trip.md`,
+  `writing-voice.md`). `working-with-me.md` lists them, each with when to read
+  it, and the profile points to that list.
+- A skill both people follow (how you travel together) can live in a shared
+  area's notes as a "How to …" section instead.
+- A correction the owner makes is written into the skill, in the same turn,
   with its date. Not into a session's private memory.
 
-## 10. Health: an area with a method
+## 11. Health: an area with a method and ledgers
 
 Health is the area where a confident wrong answer costs most, so it gets a
 procedure as well as facts.
@@ -244,40 +349,61 @@ procedure as well as facts.
   owner's own theories.
 - **The area keeps facts; problems are projects.** A problem being worked on
   (recurring headaches) is its own project with the hypotheses and experiments,
-  linked from the area.
+  linked from the area's main file.
+- **The papers live on the drive**, in the health area's folder; the record
+  says where (`file:`) and how its values were checked (`verified:`).
+- In a shared vault each person has a health area of their own.
 
-## 11. Two people, one vault
+## 12. Two people, one vault, with owners
 
 The point of sharing is that both people's AIs see the family context and the
 shared projects. The rule is the one every file system has:
 
-- **Every file has an owner.** Everyone reads everything; the owner reads and
-  writes; the other person writes only where the owner shared it for editing.
+- **Every file has an owner. The owner reads and writes; everyone reads; the
+  other person writes only where the owner shared it for editing.**
 - **A closed file** is seen only by its owner: not listed, not found by search,
   not read. For surprises and gifts. A project whose notes are closed is left
   out of the project list too, since its name alone can give it away.
 - **Written in the file**: `owner:` and `access:` lines at the top, beside
-  `project:` and `was:`. `access` is `read` (default), `edit` or `closed`.
-- **Inherited from the folder**: a file that says nothing takes its folder's
-  rule, from the folder's main file or its `README.md`. So `99-people/README.md`
-  with `access: edit` shares every person file.
+  `project:` and `was:`. `access` is `read` (the default, so usually absent),
+  `edit` or `closed`.
+
+  ```
+  project: partner
+  state: area
+  owner: partner
+
+  # Alex
+  ```
+
+- **A file without these lines takes its folder main file's rule**, else the
+  folder's `README.md`, walking up to the root; else the vault's default owner
+  and `read`. So `projects/partner/partner.md` with `owner: partner` makes
+  every file in that folder the partner's, and `projects/people/people.md` with
+  `access: edit` shares every person file.
 - **Only the owner changes who may do what**, through a share tool. A write
   cannot change the `owner:` or `access:` lines unless the writer owns the file.
 - **A new file is born with its maker as owner.**
-- **Each surface knows who it is** (one configured user per connector).
-- **Everything is logged**: every read, search, write, refusal and share, with
-  who and which file, kept outside the repository (a read must not make a
-  commit).
-- **Language**: decide per owner. A file is written in its owner's language; the
-  other person's AI writes into it in that language and talks to its user in
-  theirs.
+- **Each surface knows who it is**: one configured user per connector.
+- **Language**: a file is written in its owner's language; the other person's
+  AI writes into it in that language and talks to its user in theirs.
 
-## 12. What breaks this, and the mitigations
+## 13. Every read and write is logged
+
+- **Writes**: git. Every write is a commit, authored by the surface (and the
+  user, in a shared vault), pushed to a private remote.
+- **Reads**: the server appends one line per read, search, write, refusal and
+  share to an access log **outside** the repository (a read must not make a
+  commit): when, who, which file, which operation. Never the content.
+- Together they answer "which AI read my health file last week?" and "who
+  wrote this line?" without a log file inside the vault.
+
+## 14. What breaks this, and the mitigations
 
 - **Scale.** Somewhere past 50-100k tokens of index the pattern needs a
   retrieval layer. A personal vault stays far below that for years, and the fix
   is a layer over unchanged files. Nothing written now is wasted.
 - **Compounding error.** An AI maintaining its own memory can entrench its own
   mistakes. Mitigations in order of cost: git (every write is a diff and a
-  rollback), `log.md`, provenance markers, and the owner's corrections, which
-  are the highest-value writes there are.
+  rollback), commit messages that say what and why, provenance markers, and the
+  owner's corrections, which are the highest-value writes there are.

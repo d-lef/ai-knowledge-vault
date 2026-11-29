@@ -1,3 +1,5 @@
+project: me
+
 # How to plan a trip
 
 Read in full before planning any trip. A checklist, in order. The owner's

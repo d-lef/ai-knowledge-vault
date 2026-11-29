@@ -29,28 +29,33 @@ tool per area, or a separate search tool, makes the model guess which to call.
 
 ## The vault on disk
 
-- One git working tree. Every write commits with the surface (and user, if not
-  the default owner) as author, and pushes to a private remote.
-- `log.md` gets one line per write: date, file, what changed, surface.
+- One git working tree, markdown only (its `.gitignore` admits only `.md`).
+  Every write commits with the surface (and user, if not the default owner) as
+  author, and pushes to a private remote. Git history is the log of writes;
+  there is no log file inside the vault.
 - An access log (JSON lines, **outside** the repository) gets one line per read,
-  search, write, refusal and share: time, user, operation, file.
+  search, write, refusal and share: time, user, operation, file. Never content.
+- Old names: a file's `was:` line lists the names it had. Every lookup by path
+  (read, write, share, and any code that opens a file by name) resolves through
+  it, so renaming a file never needs a stub.
 
 ## `knowledge_read(area?, query?)`
 
-**No arguments:** returns `index.md`, then the menu:
+**No arguments:** returns the vault's `README.md`, then the menu:
 
 - every readable file, by path;
-- one line per person in `99-people/`: the file's title and its first line
+- one line per person in `projects/people/`: the file's title and its first line
   ("who they are"), plus "died" where `date_of_death` is set;
 - the open projects and areas (with ids and names), and any closed project whose
   notes have not been sorted yet;
-- each folder's `README.md` where one exists (how that folder is kept).
+- each folder's rules (its main file's opening, or its `README.md`).
 
 **`area`:** returns one whole file. Files are small and meant to be read entire.
 
-- `area` is a path without `.md` (`00-core`, `99-people/alex`,
-  `projects/health/records`) or `project:<id>` for a project's main notes
-  (`project:<id>/<name>` for a second file in its folder).
+- `area` is a path without `.md` (`projects/me/me`, `projects/people/sam-rivera`,
+  `projects/health/records`), any old name on a file's `was:` line, or
+  `project:<id>` for an object's main notes (`project:<id>/<name>` for a second
+  file in its folder).
 - The reply starts with a header line: the path and who owns it / what the
   reader may do (`owner: Alex — you may read it, not write it`).
 - Derived values are rendered on the way out, never stored:
@@ -68,7 +73,7 @@ tool per area, or a separate search tool, makes the model guess which to call.
 
 - The unit is the **leaf section** (the text between two headings), with its
   heading path counted as text and printed with every hit
-  (`projects/documents.md § Documents > Passport`). A long section is split into
+  (`projects/documents/documents.md § Documents > Passport`). A long section is split into
   paragraphs and top-level bullets so one rule ranks on its own.
 - Ranking: BM25 over words; the exact word counts more than a shared stem; very
   common words count little; question words are dropped. If the owner writes in
@@ -100,11 +105,12 @@ level. A missing section is refused with the list of headings the file has.
 **Refusals, each with a message the model can act on:**
 
 - **A new file must open with its title** (`# <name>`). For a file in a folder,
-  the refusal quotes the folder's `README.md`, so the model learns the shape
-  before the file exists in the wrong one.
-- **Files under `projects/` are born only from a project** (`area='project:<id>'`),
-  which writes the `project: <id>` line. A hand-typed path there would create
-  notes that belong to nothing.
+  the refusal quotes the folder's rules (main file or `README.md`), so the model
+  learns the shape before the file exists in the wrong one.
+- **Every file outside the top-level system files is born from an object**
+  (`area='project:<id>'` or `project:<id>/<name>`), which writes the
+  `project: <id>` line. A hand-typed path would create notes that belong to
+  nothing. Nothing new is created at the top level.
 - **Schema.** If the file has a fenced `schema` block, every entry this write
   adds or changes is checked: required fields present, listed values only, no
   unknown fields. Unchanged entries are not checked. The refusal lists each
@@ -115,8 +121,8 @@ level. A missing section is refused with the list of headings the file has.
 - **Ownership lines.** Only the owner may change `owner:` or `access:`.
 - **Empty content** is refused.
 
-**On success:** the file is written, `log.md` appended, the change committed and
-pushed; the reply names the file, what was done, and the file's new word count.
+**On success:** the file is written, the change committed and pushed, and the
+access log appended; the reply names the file, what was done, and the file's new word count.
 A file created by a non-default user gets `owner: <user>` at the top. A write to
 a closed project's notes adds a reminder that durable facts belong in an area.
 
@@ -155,7 +161,8 @@ Sets who may do what with a file or a project's notes.
 1. The file's own `owner:` and `access:` lines (the `key: value` lines it opens
    with).
 2. Else the folder's main file (`<folder>/<folder>.md`), else the folder's
-   `README.md`, walking up to the root.
+   `README.md`, walking up to the root. So `projects/partner/partner.md` with
+   `owner: partner` gives every file in `projects/partner/` to the partner.
 3. Else the defaults: the vault's default owner, `read`.
 
 `can_read`: access is not `closed`, or the reader is the owner.
@@ -182,6 +189,7 @@ contract. The original ones say, in substance:
 ## Context injection
 
 A surface that cannot be trusted to call `knowledge_read` unprompted (a bot on
-a small model, say) should inject `00-core.md` whole, plus the menu, into every
+a small model, say) should inject its user's profile whole (`projects/me/me.md`, or the
+other person's profile file for their connector), plus the menu, into every
 conversation. A few hundred words, no model call. This is what makes a new
 session already know who it is talking to.

@@ -1,3 +1,5 @@
+project: people
+
 # Sam Rivera
 
 Friend from university; the one who organises the yearly hiking weekend. *(fictional example: delete this file)*

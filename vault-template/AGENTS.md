@@ -18,9 +18,8 @@ again. That is the failure this vault exists to prevent.
 - how they want to think: principles, decision frames
 - what happened and why, when it will matter later
 - health records and the health protocol: these have no other home
-- **how they want a recurring job done**: a procedure, in
-  `05-working-with-me/` or in a "How to …" section of its topic's file, with a
-  one-line pointer from `00-core`
+- **how they want a recurring job done**: a skill, as a file in their own
+  area (`projects/me/`), listed in `projects/me/working-with-me.md`
 
 **Do not store** what already has a home. Query it instead:
 
@@ -37,17 +36,22 @@ knowledge; the line in the budget is the budget's.
 
 ## Layout
 
-| File | Holds |
-|---|---|
-| `00-core.md` | identity, location, languages, how to work with the owner. **Read into every conversation, so it stays short** |
-| `05-working-with-me/` | procedures, one file per kind of work, read in full before that work |
-| `40-taste.md` | standing preferences in books, film, games |
-| `40-taste-ledger.md` | the items consumed; see its own header |
-| `99-people/` | one file per person; see its `README.md` |
-| `projects/` | notes of projects and areas; see its `README.md` |
+Only `README.md` and this file sit at the top. Everything else is the notes
+of a project or an area, under `projects/` (see its `README.md`):
 
-Numbers give stable ordering, not a sequence. A topic that outgrows one file
-becomes a folder. Do not invent new top-level files without a line in `log.md`.
+| Path | Holds |
+|---|---|
+| `projects/me/me.md` | the owner's profile: identity, location, languages, how to work with them. **Read first, in every conversation, so it stays short** |
+| `projects/me/` | every other file about the owner: taste, taste-ledger, skills (`working-with-me.md` lists them), work, principles |
+| `projects/partner/` | the second person's area, in a shared vault; theirs |
+| `projects/people/` | everyone else, one file each; see `people.md` |
+| `projects/<name>.md` or `projects/<name>/` | one project or area each |
+
+A topic that outgrows one file becomes a folder whose main file has the
+folder's name. Never create a file at the top level.
+
+A renamed file keeps its old name on a `was:` line at the top. A read by the
+old name finds it. Never leave a stub or pointer file behind.
 
 ## Areas versus projects
 
@@ -105,8 +109,9 @@ load-bearing**: a parked disagreement is not a consensus.
 
 1. **Small, dense, well titled.** Retrieval happens by reading, so a good
    heading is worth more than a good index.
-2. **A new file opens with its title**, `# <name>`. **A folder says how its
-   files are kept in its own `README.md`**; read it before adding a file there.
+2. **A new file opens with its `project:` line, then its title**, `# <name>`.
+   **A folder says how its files are kept** in its main file or its
+   `README.md`; read it before adding a file there.
 3. **Append inside the existing section** on a topic. A second section on a
    topic the file already covers is the most common mistake.
 4. **One fact per line** where facts are listed. Prose where reasoning matters.
@@ -120,15 +125,16 @@ load-bearing**: a parked disagreement is not a consensus.
 9. **Nothing derivable is stored**: no ages, no counts, no status that can be
    computed. Birthdays are `date_of_birth: YYYY-MM-DD`; the age is computed when
    the file is read.
-10. **Append a line to `log.md`** for every change: date, file, what and why,
-    which surface you are.
-11. **Write in one language** (decide which in `00-core`), so one language is
-    searched. Quote the owner verbatim when their wording is the point.
+10. **Commit every change**, with a message saying what and why, and the
+    surface you are (`claude-code`, `claude-app`, `bot`) as the git author.
+    Git history is the log of writes; the server logs reads separately.
+11. **Write in the file owner's language** (each person's profile says which),
+    so one language is searched per file. Quote the owner verbatim when their wording is the point.
 
 ## Items versus rules
 
 Some topics are split in two: a prose file of **rules** and a companion
-**ledger** of items. Taste is one (`40-taste.md`, `40-taste-ledger.md`); health
+**ledger** of items. Taste is one (`projects/me/taste.md`, `projects/me/taste-ledger.md`); health
 is another (`projects/health/` with `records`, `opinions`, `medications`).
 
 **An item never goes in the rules file.** One watched film is not a preference.
@@ -163,16 +169,30 @@ of what you just said.
 
 ## Files are not kept here
 
-Scans, PDFs, photos: any binary lives where the owner keeps files (a cloud drive
-folder per project or area). When you handle a file, **write what it is into the
+Scans, PDFs, photos: any binary lives on the owner's drive, in the folder of
+the project or area it belongs to (`1 - Open loops/<project>`, `2 - Areas/<area>`,
+`3 - Archive/`), named like the object. The vault is markdown only; its
+`.gitignore` admits nothing else. When you handle a file, **write what it is into the
 object's notes**: what the document is, what it contains that matters, and why
 it was kept, for someone reading in a year with no memory of today.
 
 ## Owners and access (only if two people share this vault)
 
-Every file has an owner. Everyone reads everything; the owner writes; the other
-person writes only where the file says `access: edit`; `access: closed` means
-only the owner sees it. A file with no lines takes its folder's rule (the
-folder's main file, else its `README.md`). Only the owner changes `owner:` or
-`access:`. If you may not write a file, tell your user so and write in one of
-their own files instead.
+Each surface knows which user it serves. Every file has an owner:
+
+- **The owner reads and writes. Everyone reads.** The other person writes only
+  where the file is shared for editing (`access: edit`).
+- **`access: closed`**: only the owner sees it. Not listed, not found, not read
+  (a gift list, a surprise).
+- **Written at the top**, beside `project:` and `was:`: `owner: <user>` and
+  `access: read | edit | closed`. No `access:` line means `read`.
+- **A file without these lines takes its folder's main file's rule** (else the
+  folder's `README.md`, walking up; else the vault's default owner and `read`).
+  So `projects/partner/partner.md` with `owner: partner` makes the whole folder
+  the partner's, and `projects/people/people.md` with `access: edit` shares every
+  person.
+- **Only the owner changes `owner:` or `access:`.** A new file is born with its
+  maker as owner.
+- If you may not write a file, tell your user so and write in one of their own
+  files instead.
+- Write into a file in its owner's language; talk to your user in theirs.

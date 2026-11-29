@@ -1,0 +1,6 @@
+# The vault is markdown only. Photos, PDFs and every other file live on the
+# drive, in the folder of the project or area they belong to.
+*
+!*/
+!*.md
+!.gitignore

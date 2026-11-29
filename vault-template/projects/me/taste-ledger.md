@@ -1,9 +1,11 @@
+project: me
+
 # Taste ledger
 
 Everything read, watched or played, so that nothing already consumed is ever
 recommended, and so that the *reasons* accumulate.
 
-Standing preferences live in [40-taste](40-taste.md). This file is items only.
+Standing preferences live in [taste](taste.md). This file is items only.
 
 ## Entry shape
 

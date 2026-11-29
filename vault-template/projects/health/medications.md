@@ -1,3 +1,5 @@
+project: health
+
 # Medications
 
 What was **taken**, for what, and how faithfully. Supplements too. An entry is

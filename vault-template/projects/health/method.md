@@ -1,3 +1,5 @@
+project: health
+
 # How the AI reasons about my health
 
 Every AI reads this in full before reasoning about any symptom, result, doctor,

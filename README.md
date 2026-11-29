@@ -26,16 +26,21 @@ server (Telegram) that shows how a LifeOS-connected tool is built.
 - **The AI maintains it, during normal conversation.** You never "update your
   system". When you state a preference, correct the AI, or reach a conclusion,
   the AI writes it down. Corrections are the most valuable writes.
-- **One file is read first, always.** `00-core.md` says who you are and how to
-  work with you, in a few hundred words. Every surface loads it into every
-  conversation. Everything else is read when needed.
-- **Everything is a project or an area** (PARA, simplified). A project has an
-  end and gets archived; an area is the same kind of object with no end
-  (household, health, money). Each has its notes under `projects/`. Old names
-  are kept on a `was:` line so links and memories still resolve.
-- **People get one file each** in `99-people/`. Birthdays are stored as
-  `date_of_birth:`; ages are computed when the file is read, never stored.
-  Nothing that can be derived is stored.
+- **One file is read first, always.** Your profile, `projects/me/me.md`, says
+  who you are and how to work with you, in a few hundred words. Every surface
+  loads it into every conversation. Everything else is read when needed.
+- **Everything is a project or an area** (PARA, simplified: open loops, areas,
+  archive). A project has an end; an area is the same object with no end (you,
+  the household, health, money). The status is a `state:` line, not a folder.
+  Every notes file sits under `projects/` and opens with a `project:` line that
+  joins it to its object. Only `README.md` and `AGENTS.md` sit at the top.
+- **Old names keep working.** A renamed file lists its old names on a `was:`
+  line, and the tools find it by them. No stub files.
+- **You are an area too.** Your profile, taste, work and skills sit in
+  `projects/me/`; a partner sharing the vault has their own folder.
+- **People are an area**, `projects/people/`, one file each. Birthdays are
+  stored as `date_of_birth:`; ages are computed when the file is read, never
+  stored. Nothing that can be derived is stored.
 - **Facts carry their provenance.** *(direct)* is what you said; *(inferred)* is
   what an AI concluded; each with an `as_of` date. Old facts are struck through,
   never deleted, because how a fact changed is often the useful part.
@@ -44,14 +49,21 @@ server (Telegram) that shows how a LifeOS-connected tool is built.
   enforces, so an AI cannot invent a field or a value.
 - **Reads never dead-end.** A miss returns the menu of everything there is, so
   the AI picks the right file instead of giving up.
-- **Procedures are files too.** "How to work with me", "how to write as me",
-  "how to plan a trip": checklists any AI loads before that kind of task.
+- **Skills are files in your area.** "How to write as me", "how to plan a
+  trip": checklists in `projects/me/`, listed in `working-with-me.md`, that any
+  AI loads before that kind of task.
 - **Health is an area with a method.** A file that tells the AI how to reason
   about your health (protocols, a challenger pass, red flags), and three
   ledgers: what was measured, what doctors concluded, what you took.
-- **Two people can share one vault.** Every file has an owner. Everyone reads
-  everything; the owner writes; the other person writes only where it is
-  shared for editing; a closed file (a gift list) is seen only by its owner.
+- **Files live on your drive, not in the vault.** Photos and PDFs go in the
+  object's folder on a cloud drive; the vault is markdown only (its
+  `.gitignore` admits nothing else), and the notes say what each file is.
+- **Two people can share one vault.** Every file has an owner (`owner:` line).
+  Everyone reads everything; the owner writes; the other person writes only
+  where it is shared for editing (`access: edit`); a closed file (a gift list)
+  is seen only by its owner. A file without these lines takes its folder's rule.
+- **Every read and write is logged.** Writes are git commits authored by the
+  surface; reads go to an access log kept outside the repository.
 
 The full method is in [docs/method.md](docs/method.md).
 
@@ -61,7 +73,7 @@ The full method is in [docs/method.md](docs/method.md).
 |---|---|
 | [docs/method.md](docs/method.md) | The methodology, in full |
 | [docs/server.md](docs/server.md) | The contract of the knowledge tools (`knowledge_read`, `knowledge_write`, `knowledge_share`), so you can implement a server |
-| [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, `00-core.md`, people, projects, an area, a taste ledger, a health area, a skill |
+| [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, taste ledger, skills), a partner's area, people, a shared area, a health area, an example project |
 | [tools/telegram-mcp/](tools/telegram-mcp/) | A remote MCP server that gives Claude your own Telegram account, built to sit beside a LifeOS vault |
 
 A standalone knowledge MCP server is planned. The original one is part of a
@@ -88,7 +100,7 @@ Pick the simplest route that covers the surfaces you use:
 
 - **Claude Code only.** Open the vault folder in Claude Code, or add a line to
   your global `CLAUDE.md`: "My knowledge vault is at `~/lifeos-vault`. Read
-  `00-core.md` and `AGENTS.md` at the start of every session; follow
+  `projects/me/me.md` and `AGENTS.md` at the start of every session; follow
   `AGENTS.md` when writing; commit after every write." Claude Code can read and
   write the files directly.
 - **Claude Desktop, on one machine.** Add a filesystem MCP server pointed at the
@@ -103,13 +115,14 @@ Pick the simplest route that covers the surfaces you use:
 
 Start a new chat with the vault connected and say something like:
 
-> Read AGENTS.md and 00-core.md in my vault. Then interview me to fill in
-> 00-core: who I am, where I live, my languages, my household, how I like to
-> be worked with. Ask a few questions at a time. Write each answer as you go,
-> marked *(direct)* with today's date. Keep 00-core short; anything long goes
-> in its own file with a pointer from 00-core.
+> Read AGENTS.md and projects/me/me.md in my vault. Then interview me to fill
+> in my profile: who I am, where I live, my languages, my household, how I like
+> to be worked with. Ask a few questions at a time. Write each answer as you
+> go, marked *(direct)* with today's date. Keep the profile short; anything
+> long goes in its own file in projects/me/ with a pointer from the profile.
 
-Then add one person to `99-people/`, and tell it three books or films you
+If you keep the vault alone, delete `projects/partner/`. Then add one person
+to `projects/people/`, and tell it three books or films you
 loved and one you regret. Open a new chat the next day and ask for a
 recommendation. That is the moment it clicks.
 
