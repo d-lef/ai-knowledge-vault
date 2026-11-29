@@ -46,7 +46,10 @@ mcp = FastMCP(
         "messages unread; once you have handled a chat's messages, mark_read it.\n"
         "2. FINDING A CHAT: chats lists what is on the account (filter by name, "
         "kind or unread); search finds messages across all of it. Address a chat "
-        "by @username, by its exact name, or by the id that chats gives. research "
+        "by @username, by its exact name, or by the id that chats gives. For a "
+        "person, read what the knowledge base records about them first (it may "
+        "name their account); when chats finds several, pick by their activity, "
+        "never just the newest name. research "
         "reads what is public about a channel, bot or person; discover finds "
         "public channels and bots the user does not have yet.\n"
         "3. THIS IS PRIVATE CORRESPONDENCE. Read what the task needs and no "
@@ -129,9 +132,15 @@ async def chats(query: str | None = None, kind: str | None = None,
                 unread_only: bool = False, limit: int = 30) -> str:
     """List the chats on the user's account, most recent first.
 
-    `query` filters by name or @username (part of it is enough). `kind` is one
-    of person, bot, group, channel. `unread_only` shows only chats with unread
-    messages. Each row gives the id to use with the other tools.
+    `query` filters by name or @username, loosely: case does not count, a part
+    is enough, and a word matches by its first letters either way round ("mom"
+    finds "Mommy", "Mommy" finds "mom"). Every match is returned. When it
+    matches people, each person also shows how alive the chat is: the last
+    message and who sent it, their last-seen, and how many messages in the
+    last 30 and 90 days, so an old or second account of the same person is
+    plain. `kind` is one of person, bot, group, channel. `unread_only` shows
+    only chats with unread messages. Each row gives the id to use with the
+    other tools.
     """
     return await tg.chats(query, kind, unread_only, limit)
 

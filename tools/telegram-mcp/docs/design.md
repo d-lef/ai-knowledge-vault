@@ -209,6 +209,30 @@ answer names who was left out, so Claude can send them an invite link.
 work on a basic group or a supergroup; a channel is refused. Everyone in the
 group sees each change, so like sending, these run only when the user asked.
 
+### 5.22 Finding a person: loose matching and each candidate's activity
+
+*2026-11-29.* Asked to add a relative to a group, Claude called
+`chats` with her name as the user had written it. Two old contacts carried that
+name; the live account was saved under a shortened form that the name did not
+contain, so it never came back. Claude took the newest hit and added a dead
+account. Two changes, both general:
+
+- **The name filter is loose and returns every candidate.** Case and ё do not
+  count, a part of the name is enough, and a word matches another when they
+  share their first letters (at least three, and all but the last two of the
+  shorter word), either way round: "mom" and "Mommy" find each other, "Sasha"
+  finds "Sashka". The contact's own first and last name are matched too.
+- **People in the result show how alive the chat is**: the last message and
+  who sent it, the person's last-seen, and how many messages in the last 30
+  and 90 days (counted on the latest 300). With several people matching, the
+  answer says to choose by this and by what the knowledge base records about
+  the person, never by the newest name. Shown only for a name search with at
+  most eight people, since each costs one read.
+
+The connector's instruction 2 tells Claude to read the person's file in the
+knowledge base first: it may name the account. This server still keeps no
+notes (§5.3); the knowledge base is the memory.
+
 ## 6. Safety
 
 **The tools operate the whole account.** There is no allow-list of chats: an

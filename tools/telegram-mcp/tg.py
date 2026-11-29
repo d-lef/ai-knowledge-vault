@@ -440,11 +440,69 @@ async def status() -> str:
     return "\n\n".join(out)
 
 
+def _words(s: str) -> list[str]:
+    s = (s or "").casefold().replace("ё", "е")
+    return [w for w in re.split(r"[^\w]+", s) if w]
+
+
+def _matches(query: str, *names: str) -> bool:
+    """Does a chat's name match what Claude typed? Case and ё do not count; a
+    part of the name is enough; and a word matches another when they start with
+    the same letters, at least three of them and all but the last two of the
+    shorter word, either way round: "mom" finds "Mommy", "Mommy" finds "mom",
+    "Sasha" finds "Sashka"."""
+    q = query.lstrip("@").casefold().replace("ё", "е").strip()
+    if not q:
+        return True
+    flat = [(n or "").casefold().replace("ё", "е") for n in names]
+    if any(q in n for n in flat):
+        return True
+    for qw in _words(q):
+        for n in flat:
+            for w in _words(n):
+                common = len(os.path.commonprefix([qw, w]))
+                if common >= 3 and common >= min(len(qw), len(w)) - 2:
+                    return True
+    return False
+
+
+def _seen(status) -> str:
+    """The person's own last-seen, as Telegram shows it to this account."""
+    if isinstance(status, types.UserStatusOnline):
+        return "online now"
+    if isinstance(status, types.UserStatusOffline) and status.was_online:
+        return f"last seen {status.was_online:%d %b %Y %H:%M} UTC"
+    return {types.UserStatusRecently: "last seen recently",
+            types.UserStatusLastWeek: "last seen within a week",
+            types.UserStatusLastMonth: "last seen within a month"}.get(type(status), "last seen long ago")
+
+
+async def _activity(c, d) -> str:
+    """How alive a one-to-one chat is: the last message and who sent it, the
+    person's last-seen, and how many messages in the last 30 and 90 days
+    (counted on the latest 300)."""
+    now = datetime.now(timezone.utc)
+    parts = []
+    m = d.message
+    if m is not None and m.date:
+        parts.append(f"last message {m.date:%d %b %Y} from {'the user' if m.out else 'them'}")
+    parts.append(_seen(getattr(d.entity, "status", None)))
+    try:
+        msgs = await c.get_messages(d.entity, limit=300)
+    except Exception:  # noqa: BLE001 - activity is a hint, never a failure
+        msgs = []
+    n30 = sum(1 for x in msgs if x.date and now - x.date <= timedelta(days=30))
+    n90 = sum(1 for x in msgs if x.date and now - x.date <= timedelta(days=90))
+    def cap(n):
+        return f"{n}+" if n >= 300 else str(n)
+    parts.append(f"{cap(n30)} messages in 30 days, {cap(n90)} in 90")
+    return "    " + " · ".join(parts)
+
+
 async def chats(query: str | None = None, kind: str | None = None,
                 unread_only: bool = False, limit: int = 30) -> str:
     c = await client()
-    want = query.lstrip("@").casefold() if query else None
-    rows = []
+    rows, people = [], []
     for d in await _dialogs(c, fresh=unread_only):
         e = d.entity
         k = _kind(e)
@@ -452,16 +510,31 @@ async def chats(query: str | None = None, kind: str | None = None,
             continue
         if unread_only and not d.unread_count:
             continue
-        u = _username(e)
-        if want and want not in (d.name or "").casefold() and want not in (u or "").casefold():
+        if query and not _matches(query, d.name or "", _username(e) or "",
+                                  getattr(e, "first_name", None) or "",
+                                  getattr(e, "last_name", None) or ""):
             continue
-        rows.append(_chat_row(d))
+        rows.append(d)
+        if k == "person":
+            people.append(d)
         if len(rows) >= max(1, min(limit, 100)):
             break
     if not rows:
-        return "No chats match."
-    return ("Chats on this account, most recent first. Use the id, the @username or the "
-            "exact name to address one.\n" + "\n".join(rows))
+        return "No chats match." + (" Try a shorter part of the name, or search." if query else "")
+    show_activity = bool(query) and 0 < len(people) <= 8
+    lines = []
+    for d in rows:
+        lines.append(_chat_row(d))
+        if show_activity and d in people:
+            lines.append(await _activity(c, d))
+    head = ("Chats on this account, most recent first. Use the id, the @username or the "
+            "exact name to address one.")
+    if show_activity and len(people) > 1:
+        head += (f" {len(people)} people match: before writing to or adding one, check which is "
+                 f"really meant by their activity below and by what the user's knowledge base "
+                 f"records about the person (it may name the id); an old account of the same "
+                 f"person is common.")
+    return head + "\n" + "\n".join(lines)
 
 
 def _chat_row(d) -> str:
