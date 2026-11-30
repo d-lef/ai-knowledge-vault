@@ -184,6 +184,23 @@ check("a balance is walked back in the account's own currency, whatever the entr
       b2.balance("debts", "2026-09-14") == 0 and b2.balance("debts", "2026-09-15") == 1200,
       (b2.balance("debts", "2026-09-14"), b2.rate("2026-09")))
 
+# --- debts: who owes what, across all years, per person
+b2.accounts["debts"]["type"] = "debt"
+b2.tx = list(b2.tx) + [
+    ("l1", "2025-11-15", 20000, "rsd", RSD, 20000, "debts", RSD, None, "Alex Smith", None),
+    ("r1", "2026-11-30", 10000, "debts", RSD, 10000, "rsd", RSD, None, "Alex Smith", None),
+    ("l2", "2024-01-01", 750, "rsd", RSD, 750, "debts", RSD, None, "Sam", None),
+    ("r2", "2024-02-01", 750, "debts", RSD, 750, "rsd", RSD, None, "sam ", None),
+    ("b1", "2026-01-03", 3000, "debts", RSD, 3000, "rsd", RSD, None, "Kim", None),
+]
+d = {r[0]: r for r in b2.debts()}
+check("a debt is counted across years: 20,000 lent in 2025, 10,000 back in 2026",
+      d["Alex Smith"][1] == {"RSD": 10000}, d.get("Alex Smith"))
+check("a repaid loan is settled whatever the case of the name", d["Sam"][1] == {}, d.get("Sam"))
+check("money borrowed is negative: we owe", d["Kim"][1] == {"RSD": -3000}, d.get("Kim"))
+check("a 10 EUR loan stays in euros", d["Friend"][1] == {"EUR": 10}, d.get("Friend"))
+check("the debts view answers on a ledger with no debt account", "Nothing in Debts" in report.view("debts"))
+
 text, said = plan_file.with_amount(PLAN, "monthly", "Flexible / Groceries", 2026, "20000 rsd", "2026-10")
 p2 = plan_file.parse(text)
 check("a monthly budget changed mid-year is a new line from that month; earlier months keep theirs",

@@ -10,7 +10,7 @@ from datetime import date
 
 from finance import config, mirror, numbers, plan as plan_file
 
-VIEWS = ("status", "pnl", "category", "transactions")
+VIEWS = ("status", "pnl", "category", "transactions", "debts")
 MAX_ROWS = 80
 S, L = config.SAVINGS, config.LOCAL
 
@@ -249,6 +249,9 @@ def transactions(period: str | None = None, category: str | None = None,
                     + ", ".join(sorted(a["title"].strip() for a in book.accounts.values() if not a.get("archive"))) + ".")
         acc = hits[0]
         said.append(book.account_title(acc))
+        if not period and book.accounts[acc].get("type") == "debt":
+            # A loan is years old as often as not; this month would show nothing.
+            start, end, said[0] = "0000-01-01", "9999-12-31", "all years"
     words = tuple(w for w in (query or "").lower().split() if w)
     if words:
         said.append(f"mentioning '{query}'")
@@ -279,6 +282,34 @@ def transactions(period: str | None = None, category: str | None = None,
     return "\n".join(out)
 
 
+def debts(query: str | None = None) -> str:
+    """Who owes what right now, per person, across all years — the app's Debts
+    screen. A repayment is logged from here, under the name exactly as shown."""
+    book, note = _book()
+    rows = book.debts()
+    words = tuple(w for w in (query or "").lower().split() if w)
+    if words:
+        rows = [r for r in rows if all(w in r[0].lower() for w in words)]
+    open_ = [r for r in rows if r[1]]
+    open_.sort(key=lambda r: -sum(abs(book.money_eur(v, c, book.today.isoformat()[:7]))
+                                  for c, v in r[1].items()))
+    out = _head(book, note)
+    out.append(f"Debts, all years{f' — names with {query!r}' if words else ''}: {len(open_)} open, "
+               f"{len(rows) - len(open_)} settled. Positive: they owe us; negative: we owe them.")
+    for name, owed, last in open_:
+        amounts = ", ".join(f"{v:+,.2f} {c}" for c, v in sorted(owed.items()))
+        out.append(f"  {name}: {amounts}  (last move {last})")
+    settled = sorted(r[0] for r in rows if not r[1])
+    if settled:
+        out.append("Settled: " + ", ".join(settled) + ".")
+    if not rows:
+        out.append("No one by that name has ever been in Debts." if words else "Nothing in Debts.")
+    out.append("A repayment is a move out of the debt account, a loan a move into it, with the payee "
+               "spelled exactly as above: Zenmoney tells people apart by that text, so a new spelling "
+               "opens a second debt.")
+    return "\n".join(out)
+
+
 def view(view: str = "status", period: str | None = None, category: str | None = None,
          account: str | None = None, query: str | None = None) -> str:
     v = (view or "status").strip().lower()
@@ -291,6 +322,8 @@ def view(view: str = "status", period: str | None = None, category: str | None =
             return by_category(category, period)
         if v == "transactions":
             return transactions(period, category, account, query)
+        if v == "debts":
+            return debts(query)
     except mirror.ZenError as e:
         return f"NOT DONE. {e}"
     return f"There is no view '{view}'. The views are: {' · '.join(VIEWS)}."

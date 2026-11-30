@@ -6,6 +6,7 @@
     python -m finance category NAME [YEAR]    one category by month
     python -m finance transactions [PERIOD] [WORDS...]
                                               entries of a year, a month or 2026-09-01..2026-09-15
+    python -m finance debts [NAME]            who owes what, per person, across all years
     python -m finance whatif AMOUNT [NOTE]    what a purchase does to the year: whatif "1500 EUR" sofa
     python -m finance budgets [MONTH]         what Zenmoney's budgets would be set to (dry run)
     python -m finance budgets MONTH --push    write them
@@ -32,6 +33,8 @@ def main(argv: list[str]) -> int:
             print(report.view("category", category=rest[0] if rest else None, period=rest[1] if rest[1:] else None))
         elif cmd == "transactions":
             print(report.view("transactions", period=rest[0] if rest else None, query=" ".join(rest[1:]) or None))
+        elif cmd == "debts":
+            print(report.view("debts", query=" ".join(rest) or None))
         elif cmd == "whatif":
             if not rest:
                 print("whatif needs an amount, like \"1500 EUR\".")

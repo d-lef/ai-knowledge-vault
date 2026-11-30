@@ -61,7 +61,8 @@ python -m finance status
 ```
 
 Other commands: `pnl [YEAR]`, `category NAME [YEAR]`,
-`transactions [PERIOD] [WORDS]`, `whatif AMOUNT [NOTE]`,
+`transactions [PERIOD] [WORDS]`, `debts [NAME]` (who owes what, all years),
+`whatif AMOUNT [NOTE]`,
 `budgets [MONTH]` (dry run) and `budgets MONTH --push`. A read refreshes
 the copy when it is older than ten minutes, and if Zenmoney is unreachable
 it answers from the copy and says how old it is.

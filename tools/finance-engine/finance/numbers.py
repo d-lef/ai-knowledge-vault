@@ -503,6 +503,25 @@ class Book:
                 total -= self.to_eur(n, ni, day)
         return total
 
+    def debts(self) -> list:
+        """[(who, {currency: amount}, last day)] by every debt account, all years —
+        the app's Debts screen. A move into a debt account with them as payee is a
+        loan (they owe us: positive), a move out is a repayment or our borrowing.
+        People are told apart by the payee, case aside; a settled one has {}."""
+        debt = {i for i, a in self.accounts.items() if a.get("type") == "debt"}
+        people: dict[str, dict] = {}
+        for t in self.tx:
+            _, day, o, oa, oi, n, na, ni, _, who, _ = t
+            if (na in debt) == (oa in debt):
+                continue
+            name = (who or "").strip()
+            p = people.setdefault(name.lower(), {"name": name or "(no one named)", "owed": {}, "last": day})
+            cur, amount = (self._currency.get(oi, "?"), o) if na in debt else (self._currency.get(ni, "?"), -n)
+            p["owed"][cur] = p["owed"].get(cur, 0.0) + amount
+            p["last"] = max(p["last"], day)
+        return [(p["name"], {c: v for c, v in p["owed"].items() if abs(v) >= 0.005}, p["last"])
+                for p in people.values()]
+
     def receivables(self, year: int) -> list:
         """[(name, eur)] of the loans expected back by the end of `year`: each
         `receivable` line counts what its payee still owes by the debt accounts,
