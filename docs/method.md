@@ -367,14 +367,16 @@ procedure as well as facts.
 The point of sharing is that both people's AIs see the family context and the
 shared projects. The rule is the one every file system has:
 
-- **Every file has an owner. The owner reads and writes; everyone reads; the
-  other person writes only where the owner shared it for editing.**
+- **Every file has an owner. Everyone reads and writes, unless the owner
+  closed the file to writing or entirely.** A shared family vault is better
+  open by default: every write is a commit and can be reverted, while a write
+  the AI was refused is a fact lost or filed in the wrong place.
 - **A closed file** is seen only by its owner: not listed, not found by search,
   not read. For surprises and gifts. A project whose notes are closed is left
   out of the project list too, since its name alone can give it away.
 - **Written in the file**: `owner` and `access` in its front matter, beside
-  `project` and `status`. `access` is `read` (the default, so usually absent),
-  `edit` or `closed`.
+  `project` and `status`. `access` is `edit` (the default, so usually absent),
+  `read` (only the owner writes) or `closed`.
 
   ```
   ---

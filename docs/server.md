@@ -148,9 +148,9 @@ free_text_field:
 
 Sets who may do what with a file or a project's notes.
 
-- `level`: `read` (default: everyone reads, the owner writes; removes the
-  `access` field), `edit` (everyone reads and writes), `closed` (only the owner
-  sees it).
+- `level`: `edit` (default: everyone reads and writes; removes the `access`
+  field), `read` (everyone reads, only the owner writes), `closed` (only the
+  owner sees it).
 - Only the owner may call it; anyone else is refused, naming the owner.
 - Written as the `access` field in the file's front matter, committed and logged.
 - A folder's main file or `README.md` decides for the files in that folder that
@@ -162,7 +162,8 @@ Sets who may do what with a file or a project's notes.
 2. Else the folder's main file (`<folder>/<folder>.md`), else the folder's
    `README.md`, walking up to the root. So `projects/partner/partner.md` with
    `owner: partner` gives every file in `projects/partner/` to the partner.
-3. Else the defaults: the vault's default owner, `read`.
+3. Else the defaults: the vault's default owner, `edit`. The vault's own rules at
+   its root (`AGENTS.md`, `README.md`) default to `read`.
 
 `can_read`: access is not `closed`, or the reader is the owner.
 `can_write`: the writer is the owner, or access is `edit`.

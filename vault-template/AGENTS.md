@@ -180,8 +180,8 @@ it was kept, for someone reading in a year with no memory of today.
 
 Each surface knows which user it serves. Every file has an owner:
 
-- **The owner reads and writes. Everyone reads.** The other person writes only
-  where the file is shared for editing (`access: edit`).
+- **Everyone reads and writes.** The owner can close a file to writing
+  (`access: read`): then only the owner writes.
 - **`access: closed`**: only the owner sees it. Not listed, not found, not read
   (a gift list, a surprise).
 - **Written in the front matter**, beside `project` and `status`: `owner: <user>`

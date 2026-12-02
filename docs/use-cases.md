@@ -224,9 +224,8 @@ are kept twice and drift.
   [people](../vault-template/projects/people/people.md).
 
 **The method.**
-- **Every file has an owner.** Everyone reads everything; the owner writes; the
-  other person writes only where the file is shared for editing
-  (`access: edit`); a closed file (`access: closed`: a gift list, a surprise)
+- **Every file has an owner.** Everyone reads and writes, unless the owner
+  closed the file to writing (`access: read`); a closed file (`access: closed`: a gift list, a surprise)
   is seen by its owner alone. A file without these lines takes its folder's
   rule. The tool enforces it, and logs every read and write.
 - Facts that belong to both keep `Shared / Me / Them / Unresolved`: a parked
