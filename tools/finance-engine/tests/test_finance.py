@@ -199,6 +199,14 @@ check("a debt is counted across years: 20,000 lent in 2025, 10,000 back in 2026"
 check("a repaid loan is settled whatever the case of the name", d["Sam"][1] == {}, d.get("Sam"))
 check("money borrowed is negative: we owe", d["Kim"][1] == {"RSD": -3000}, d.get("Kim"))
 check("a 10 EUR loan stays in euros", d["Friend"][1] == {"EUR": 10}, d.get("Friend"))
+b2.tx = list(b2.tx) + [
+    ("e1", "2026-12-14", 6220, "rsd", RSD, 6220, "debts", RSD, None, "Lee", None),
+    ("e2", "2026-12-14", 6220, "debts", RSD, 55.0, "eur", EUR, None, "Lee", None),
+]
+d = {r[0]: r for r in b2.debts()}
+check("a debt repaid in another currency is settled: the transfer's debt side closes it",
+      d["Lee"][1] == {}, d.get("Lee"))
+check("and nothing of it is still expected back", abs(b2.owed_by("Lee")) < 0.01, b2.owed_by("Lee"))
 check("the debts view answers on a ledger with no debt account", "Nothing in Debts" in report.view("debts"))
 
 text, said = plan_file.with_amount(PLAN, "monthly", "Flexible / Groceries", 2026, "20000 rsd", "2026-10")

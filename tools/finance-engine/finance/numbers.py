@@ -497,10 +497,11 @@ class Book:
             _, day, o, oa, oi, n, na, ni, _, who, _ = t
             if (who or "").strip().lower() != payee.strip().lower():
                 continue
+            # by the debt side, as `debts` counts: a repayment in another currency closes the loan
             if na in self.debt_accounts and oa not in self.debt_accounts:
-                total += self.to_eur(o, oi, day)
+                total += self.to_eur(n, ni, day)
             elif oa in self.debt_accounts and na not in self.debt_accounts:
-                total -= self.to_eur(n, ni, day)
+                total -= self.to_eur(o, oi, day)
         return total
 
     def debts(self) -> list:
@@ -516,7 +517,10 @@ class Book:
                 continue
             name = (who or "").strip()
             p = people.setdefault(name.lower(), {"name": name or "(no one named)", "owed": {}, "last": day})
-            cur, amount = (self._currency.get(oi, "?"), o) if na in debt else (self._currency.get(ni, "?"), -n)
+            # Counted by its debt side, the currency the debt is owed in, so a debt
+            # lent in one currency and repaid in another (onto a card in that
+            # currency) closes instead of showing as owed and overpaid at once.
+            cur, amount = (self._currency.get(ni, "?"), n) if na in debt else (self._currency.get(oi, "?"), -o)
             p["owed"][cur] = p["owed"].get(cur, 0.0) + amount
             p["last"] = max(p["last"], day)
         return [(p["name"], {c: v for c, v in p["owed"].items() if abs(v) >= 0.005}, p["last"])
