@@ -1,0 +1,6 @@
+# Pinned to versions that still run on old CPUs without x86-64-v2.
+mcp==1.26.0
+uvicorn[standard]==0.40.0
+httpx==0.28.1
+python-dotenv
+python-multipart
