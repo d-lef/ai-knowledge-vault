@@ -479,6 +479,32 @@ async def download(chat: str, message_ids: list[int] | None = None,
 
 
 @tool
+async def drive_save(chat: str, folder: str, message_ids: list[int] | None = None,
+                     from_id: int | None = None, to_id: int | None = None) -> str:
+    """Save files from a chat straight into a folder of the user's Google
+    Drive: photos, videos, documents, at full size and quality, any number,
+    copied by this server so nothing passes through the chat (Claude's own
+    Drive connector cannot take large files). `folder` is the folder's name; it
+    is made if this server has not made it before. Name the messages with
+    `message_ids`, or take a stretch of the chat with `from_id`/`to_id` (every
+    message with a file between those #numbers, up to 500).
+
+    It starts a job and returns at once; drive_status says how far it is. Files
+    already in the folder are skipped, so it is safe to run again. The first
+    time, it answers with a Google link instead: give it to the user, who opens
+    it on any device and taps Allow, then call again.
+    """
+    return await tg.drive_save(chat, folder, message_ids, auth.ISSUER, from_id, to_id)
+
+
+@tool
+async def drive_status(job: str | None = None) -> str:
+    """How far the drive_save jobs are: saved, skipped, failed, and the folder
+    link. `job` is the id drive_save gave; without it, every recent job."""
+    return tg.drive_status(job)
+
+
+@tool
 async def upload_link() -> str:
     """Send a photo or file the user attached in this Claude chat: this puts it
     on the server, from where send(files=...) sends it.
@@ -640,6 +666,25 @@ async def upload(request: Request):
     except tg.UploadRefused as e:
         return HTMLResponse(f"telegram-mcp: refused, {e}\n", status_code=e.status,
                             media_type="text/plain")
+
+
+@mcp.custom_route("/google/callback", methods=["GET"])
+async def google_callback(request: Request):
+    """Where Google sends the user back after they allow Drive access (drive_save)."""
+    import gdrive
+
+    q = request.query_params
+    if q.get("error"):
+        return HTMLResponse(f"<p>Not connected: Google said {q.get('error')}. You can close this page.</p>",
+                            status_code=400)
+    try:
+        await gdrive.exchange(q.get("code", ""), q.get("state", ""), auth.ISSUER)
+    except Exception as e:
+        logger.warning("google callback failed: %s", type(e).__name__)
+        return HTMLResponse(f"<p>Not connected: {e}. Ask Claude for a new link.</p>", status_code=400)
+    return HTMLResponse('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                        "<p style=\"font:18px -apple-system,sans-serif;margin:2em\">Google Drive is connected. "
+                        "Go back to Claude and ask again.</p>")
 
 
 @mcp.custom_route("/health", methods=["GET"])

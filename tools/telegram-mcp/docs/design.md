@@ -134,6 +134,19 @@ Videos go as playable videos (ffprobe/ffmpeg for size and thumbnail). A photo
 Telegram cannot process is retried scaled down. A multi-file send that fails
 partway says exactly which ids went out, so nothing is sent twice.
 
+### Files straight into Google Drive: `drive_save`, `drive_status`
+
+Claude's own Drive connector passes a file's bytes through the model, so it
+takes only small files. `drive_save(chat, folder, message_ids | from_id/to_id)`
+has the server copy the files itself, Telegram to Drive, at full size, as a
+background job (`drive_status` reports progress; files already in the folder
+are skipped). The first call answers with a Google consent link the user opens
+on any device; the callback `<MCP_URL>/google/callback` keeps the refresh token
+in the instance folder. Scope `drive.file`: the server sees only what it made.
+It needs a "Web application" OAuth client of a published External Google Cloud
+project, with each instance's callback as a redirect URI, in `.env` as
+`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+
 ### 5.12 Voice messages are read as text
 
 `chat_read` and `search` put the words under any voice note, round video or

@@ -1853,6 +1853,128 @@ async def download(chat: str, message_ids: list[int] | None, base_url: str,
     return head + more + "\n" + "\n".join(rows), shown
 
 
+# ---------------------------------------------------------------- to Google Drive (PRD §5.22)
+
+DRIVE_CAP = 500             # files per job
+_jobs: dict[str, dict] = {}  # job id -> state; the newest few are kept
+
+
+def _job_line(j: dict) -> str:
+    done, total = len(j["saved"]) + len(j["skipped"]), j["total"]
+    state = ("finished" if j["finished"] else f"working: {done} of {total}")
+    line = (f"Job {j['id']} — {state}. {len(j['saved'])} saved ({j['bytes'] / 1e6:,.0f} MB), "
+            f"{len(j['skipped'])} already there, {len(j['failed'])} failed. Folder: {j['folder_link']}")
+    if j["failed"]:
+        line += "\nFailed: " + "; ".join(j["failed"][:10]) + (" …" if len(j["failed"]) > 10 else "")
+    if j.get("stopped"):
+        line += f"\nSTOPPED: {j['stopped']}"
+    return line
+
+
+async def _drive_run(j: dict, msgs: list, drive, folder_id: str) -> None:
+    import secrets
+
+    c = await client()
+    tmp = FILES / ("drive-" + secrets.token_urlsafe(12))
+    tmp.mkdir(parents=True, exist_ok=True)
+    try:
+        have = await drive.names_in(folder_id)
+        used = set()
+        for m in msgs:
+            name = _file_name(m)
+            if name in used:
+                stem, dot, ext = name.rpartition(".")
+                name = f"{stem}_{m.id}.{ext}" if dot else f"{name}_{m.id}"
+            used.add(name)
+            if name in have:
+                j["skipped"].append(name)
+                continue
+            try:
+                path = Path(await c.download_media(m, file=str(tmp / name)))
+                mime = getattr(m.file, "mime_type", None) if m.file else None
+                j["bytes"] += await drive.upload(path, folder_id, name, mime)
+                j["saved"].append(name)
+                path.unlink(missing_ok=True)
+            except Exception as e:                     # one bad file does not stop the rest
+                if type(e).__name__ == "NotConnected":
+                    j["stopped"] = "Drive access was withdrawn; ask the user to allow it again."
+                    break
+                j["failed"].append(f"#{m.id} {name}: {type(e).__name__}")
+                logger.warning("drive: #%s failed: %s", m.id, type(e).__name__)
+    finally:
+        j["finished"] = True
+        await drive.close()
+        for f in tmp.iterdir():
+            f.unlink(missing_ok=True)
+        tmp.rmdir()
+
+
+async def drive_save(chat: str, folder: str, message_ids: list[int] | None, base_url: str,
+                     from_id: int | None = None, to_id: int | None = None, drive=None) -> str:
+    """Start copying the files of these messages into a Drive folder, server-side,
+    at full size. Returns at once with the job; drive_status reports progress."""
+    import asyncio
+    import secrets
+
+    import gdrive
+
+    folder = (folder or "").strip()
+    if not folder:
+        raise ToolError("Name the Drive folder to save into (it is made if it does not exist).")
+    ids = [int(i) for i in (message_ids or [])][:DRIVE_CAP]
+    if not ids and not (from_id or to_id):
+        raise ToolError("Which files? Pass message_ids, or from_id/to_id for every file in a "
+                        "stretch of the chat.")
+    drive = drive or gdrive.Drive(base_url)
+    try:
+        folder_id, link = await drive.folder(folder)
+    except gdrive.NotConnected as e:
+        await drive.close()
+        msg = str(e)
+        if msg.startswith("http"):
+            return ("Google Drive is not connected for this account yet. Give the user this link: "
+                    "they open it on any device, choose their Google account and tap Allow (it lets "
+                    "this server add files to their Drive, and see only files it added). Then call "
+                    f"drive_save again.\n{msg}")
+        return msg
+    c = await client()
+    entity = await _resolve(chat)
+    if ids:
+        msgs = [m for m in await c.get_messages(entity, ids=ids) if m and (m.photo or m.document)]
+    else:
+        global RANGE_CAP
+        cap, RANGE_CAP = RANGE_CAP, DRIVE_CAP
+        try:
+            msgs = await _range(c, entity, from_id, to_id)
+        finally:
+            RANGE_CAP = cap
+    if not msgs:
+        await drive.close()
+        return "No files in those messages."
+    job = {"id": secrets.token_hex(4), "folder": folder, "folder_link": link, "total": len(msgs),
+           "saved": [], "skipped": [], "failed": [], "bytes": 0, "finished": False,
+           "first": msgs[0].id, "last": msgs[-1].id}
+    for old in list(_jobs)[:-9]:
+        del _jobs[old]
+    _jobs[job["id"]] = job
+    job["task"] = asyncio.create_task(_drive_run(job, msgs, drive, folder_id))
+    more = (f" That is the first {DRIVE_CAP}; start another job with from_id={msgs[-1].id + 1} for the rest."
+            if len(msgs) >= DRIVE_CAP else "")
+    return (f"Started job {job['id']}: {len(msgs)} file(s), #{job['first']} to #{job['last']}, into the Drive "
+            f"folder \"{folder}\" ({link}), at full size, straight from this server.{more} Files already in "
+            "the folder are skipped, so running it again is safe. It takes about a minute per 100 MB; "
+            "call drive_status for progress, and tell the user when it has finished, with the folder link.")
+
+
+def drive_status(job: str | None = None) -> str:
+    if not _jobs:
+        return "No Drive jobs since this server last started."
+    if job:
+        j = _jobs.get(job.strip())
+        return _job_line(j) if j else f"No job {job}. Jobs: {', '.join(_jobs)}."
+    return "\n".join(_job_line(j) for j in reversed(_jobs.values()))
+
+
 # ---------------------------------------------------------------- errors
 
 
