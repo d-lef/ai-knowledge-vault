@@ -21,7 +21,7 @@ from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
 from mcp.server.fastmcp import FastMCP, Image
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.requests import Request
-from starlette.responses import FileResponse, HTMLResponse, RedirectResponse
+from starlette.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 
 import auth
 import tg
@@ -456,16 +456,26 @@ async def delete(chat: str, message_ids: list[int], for_everyone: bool = True) -
 
 
 @tool
-async def download(chat: str, message_ids: list[int]) -> list:
-    """Get the files out of messages: photos, videos, voice messages, documents,
-    archives. `message_ids` are the #numbers chat_read shows (up to 50).
+async def download(chat: str, message_ids: list[int] | None = None,
+                   from_id: int | None = None, to_id: int | None = None,
+                   previews: bool = True) -> list:
+    """Get the files out of messages, at full size: photos, videos, voice
+    messages, documents, archives. Name the messages with `message_ids` (the
+    #numbers chat_read shows, up to 50), or take a stretch of the chat with
+    `from_id`/`to_id`: every message with a file between those #numbers, up to
+    200 a call. `previews=false` leaves out the inline images (for a big batch).
 
     Each file is saved on the server for 7 days. For each you get a link that
     opens or downloads it — give it to the user, nobody else — and its path on
-    the server. Photos also come back as images you can look at.
+    the server. With more than one file you also get ONE page for the whole
+    batch, with every file and a single "download all as zip" link: that is how
+    many large originals reach a computer, a phone's Files app or a Drive
+    upload at full quality. Never push such files through the chat or another
+    connector, which caps or recompresses them. Photos also come back as images
+    you can look at.
     """
-    report, previews = await tg.download(chat, message_ids, auth.ISSUER)
-    return [report, *(Image(data=p, format="jpeg") for p in previews)]
+    report, previews_ = await tg.download(chat, message_ids, auth.ISSUER, from_id, to_id, previews)
+    return [report, *(Image(data=p, format="jpeg") for p in previews_)]
 
 
 @tool
@@ -575,6 +585,25 @@ async def login(request: Request):
         return _page(key, "This login link has expired. Start again from Claude.")
     logger.info("login accepted")
     return RedirectResponse(target, status_code=302)
+
+
+@mcp.custom_route("/files/{token}.zip", methods=["GET"])
+async def files_zip(request: Request):
+    """Every file of one download call as one zip, made while it is sent."""
+    files = tg.batch_files(request.path_params["token"])
+    if not files:
+        return HTMLResponse("Not found, or expired.", status_code=404, media_type="text/plain")
+    return StreamingResponse(tg.zip_stream(files), media_type="application/zip",
+                             headers={"content-disposition": f'attachment; filename="telegram-{len(files)}-files.zip"'})
+
+
+@mcp.custom_route("/files/{token}", methods=["GET"])
+async def files_page(request: Request):
+    """The page of one download call: every file, and one link for all of them."""
+    page = tg.batch_page(request.path_params["token"], auth.ISSUER)
+    if page is None:
+        return HTMLResponse("Not found, or expired.", status_code=404, media_type="text/plain")
+    return HTMLResponse(page)
 
 
 @mcp.custom_route("/files/{token}/{name}", methods=["GET"])

@@ -1700,25 +1700,122 @@ async def save_upload(token: str, name: str, chunks) -> str:
     return f'saved {size} bytes. Send it with send(files=["{rel}"]).'
 
 
-async def download(chat: str, message_ids: list[int], base_url: str) -> tuple[str, list[bytes]]:
-    """Save the files in these messages on the server. Returns a report and,
-    for photos, a preview Claude can look at."""
+RANGE_CAP = 200             # files per call when a range of the chat is asked for
+
+
+async def _range(c, entity, from_id: int | None, to_id: int | None) -> list:
+    """Every message with a file between two #numbers (inclusive), oldest first,
+    at most RANGE_CAP. Messages with no file are skipped, not counted."""
+    lo = int(from_id or 1)
+    hi = int(to_id) if to_id else None
+    out = []
+    async for m in c.iter_messages(entity, min_id=lo - 1, max_id=(hi + 1) if hi else 0, reverse=True):
+        if hi and m.id > hi:
+            break
+        if m.photo or (m.document and not m.sticker):
+            out.append(m)
+            if len(out) >= RANGE_CAP:
+                break
+    return out
+
+
+def batch_files(token: str) -> list[Path]:
+    """The files one download call saved, in the order it saved them, if the
+    token is ours and not expired."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", token):
+        return []
+    folder = FILES / token
+    if not folder.is_dir() or folder.stat().st_mtime < time.time() - FILES_TTL_DAYS * 86400:
+        return []
+    return sorted((f for f in folder.iterdir() if f.is_file()), key=lambda f: (f.stat().st_mtime, f.name))
+
+
+def zip_stream(paths: list[Path], chunk: int = 1 << 20):
+    """One zip of these files, made while it is sent: stored, not compressed,
+    so every file comes out byte for byte as it went in. Never written to disk."""
+    import zipfile
+
+    pending: list[bytes] = []
+
+    class _Sink:                      # no tell/seek: zipfile writes a streamable archive
+        def write(self, b):
+            pending.append(bytes(b))
+            return len(b)
+
+        def flush(self):
+            pass
+
+    with zipfile.ZipFile(_Sink(), "w", zipfile.ZIP_STORED, allowZip64=True) as z:
+        for p in paths:
+            with open(p, "rb") as src, z.open(p.name, "w", force_zip64=True) as dst:
+                while data := src.read(chunk):
+                    dst.write(data)
+                    if pending:
+                        yield b"".join(pending)
+                        pending.clear()
+            if pending:
+                yield b"".join(pending)
+                pending.clear()
+    if pending:
+        yield b"".join(pending)
+
+
+def batch_page(token: str, base_url: str) -> str | None:
+    """A plain page with every file of one download call and one link for all of them."""
+    from html import escape
+    from urllib.parse import quote
+
+    files = batch_files(token)
+    if not files:
+        return None
+    base = f"{base_url.rstrip('/')}/files/{token}"
+    total = sum(f.stat().st_size for f in files)
+    rows = "\n".join(f'<li><a href="{base}/{quote(f.name)}" download>{escape(f.name)}</a> '
+                     f'<span>{f.stat().st_size / 1e6:.1f} MB</span></li>' for f in files)
+    return f"""<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{len(files)} files</title>
+<style>body{{font:16px/1.5 -apple-system,Segoe UI,sans-serif;max-width:42em;margin:2em auto;padding:0 1em}}
+a.all{{display:inline-block;padding:.6em 1em;background:#0f5f59;color:#fff;border-radius:4px;text-decoration:none}}
+span{{color:#777;font-size:.9em}} li{{margin:.2em 0}}</style>
+<h1>{len(files)} files, {total / 1e6:,.0f} MB</h1>
+<p>Full size, exactly as sent in Telegram. Available for {FILES_TTL_DAYS} days from when they were fetched.</p>
+<p><a class="all" href="{base}.zip" download>Download all as one zip</a></p>
+<ol>{rows}</ol>"""
+
+
+async def download(chat: str, message_ids: list[int] | None, base_url: str,
+                   from_id: int | None = None, to_id: int | None = None,
+                   previews: bool = True) -> tuple[str, list[bytes]]:
+    """Save the files in these messages on the server, at full size. Returns a
+    report and, for photos, a preview Claude can look at. Either the messages
+    are named (`message_ids`, up to DOWNLOAD_CAP) or a range of the chat is
+    (`from_id`/`to_id`: every message with a file between them, up to RANGE_CAP)."""
     import secrets
     from urllib.parse import quote
 
-    ids = [int(i) for i in message_ids][:DOWNLOAD_CAP]
-    if not ids:
-        raise ToolError("Which messages? Pass message_ids, the #numbers chat_read shows.")
+    ids = [int(i) for i in (message_ids or [])][:DOWNLOAD_CAP]
+    if not ids and not (from_id or to_id):
+        raise ToolError("Which messages? Pass message_ids (the #numbers chat_read shows), "
+                        "or from_id/to_id for every file in a stretch of the chat.")
     c = await client()
     entity = await _resolve(chat)
     _purge_files()
+    if ids:
+        pairs = list(zip(ids, await c.get_messages(entity, ids=ids)))
+        more = ""
+    else:
+        found = await _range(c, entity, from_id, to_id)
+        pairs = [(m.id, m) for m in found]
+        if not pairs:
+            raise ToolError(f"No files between #{from_id or 1} and #{to_id or 'the latest'} in this chat.")
+        more = (f" Stopped at {RANGE_CAP} files (up to #{pairs[-1][0]}); call again with "
+                f"from_id={pairs[-1][0] + 1} for the rest." if len(pairs) >= RANGE_CAP else "")
     token = secrets.token_urlsafe(24)
     folder = FILES / token
     folder.mkdir(parents=True, exist_ok=True)
 
-    rows, previews, used = [], [], set()
-    msgs = await c.get_messages(entity, ids=ids)
-    for mid, m in zip(ids, msgs):
+    rows, shown, used, total = [], [], set(), 0
+    for mid, m in pairs:
         if m is None:
             rows.append(f"#{mid}: no such message in this chat.")
             continue
@@ -1734,18 +1831,26 @@ async def download(chat: str, message_ids: list[int], base_url: str) -> tuple[st
         used.add(name)
         path = await c.download_media(m, file=str(folder / name))
         size = Path(path).stat().st_size
+        total += size
         link = f"{base_url.rstrip('/')}/files/{token}/{quote(name)}"
         rows.append(f"#{mid} {_media(m) or '[file]'} · {size / 1e6:.1f} MB\n"
                     f"  link: {link}\n  on the server: {path}")
-        if m.photo and len(previews) < PREVIEW_CAP and size <= PREVIEW_MAX_BYTES:
-            previews.append(Path(path).read_bytes())
+        if previews and m.photo and len(shown) < PREVIEW_CAP and size <= PREVIEW_MAX_BYTES:
+            shown.append(Path(path).read_bytes())
 
     if not used:
         folder.rmdir()
-    head = (f"Saved on the server for {FILES_TTL_DAYS} days. A link works for anyone who has "
-            f"it, so give it only to the user. "
-            + (f"The first {len(previews)} photo(s) follow as images. " if previews else ""))
-    return head + "\n" + "\n".join(rows), previews
+    head = (f"Saved on the server at full size for {FILES_TTL_DAYS} days. A link works for anyone "
+            f"who has it, so give it only to the user. "
+            + (f"The first {len(shown)} photo(s) follow as images. " if shown else ""))
+    if len(used) > 1:
+        head += (f"\nALL {len(used)} FILES ({total / 1e6:,.0f} MB) in one place: "
+                 f"{base_url.rstrip('/')}/files/{token} — a page with every file and one "
+                 f"'download all as zip' link ({base_url.rstrip('/')}/files/{token}.zip). "
+                 "Hand the user that page to save them anywhere at full quality (a computer, "
+                 "the Files app, Google Drive's own upload); do not pass files this size "
+                 "through the chat, where other connectors cap or shrink them.")
+    return head + more + "\n" + "\n".join(rows), shown
 
 
 # ---------------------------------------------------------------- errors

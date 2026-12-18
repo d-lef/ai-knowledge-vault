@@ -111,6 +111,15 @@ unless `create` is passed. Telegram does not keep an empty folder.
 
 Files and links expire after 7 days.
 
+For many large originals at once, `from_id`/`to_id` take every message with a
+file in a stretch of the chat (up to 200 a call), and a call that saved more
+than one file also returns one page for the batch, `<MCP_URL>/files/<token>`,
+listing every file, and `<MCP_URL>/files/<token>.zip`, all of them in one zip,
+stored and streamed. The batch then goes anywhere at full quality (a computer,
+a phone's Files app, a cloud drive's own upload) without passing through the
+chat, where other connectors cap or shrink files. `previews=false` leaves out
+the inline images.
+
 ### 5.11 Sending files that are not in Saved Messages: `send(files=...)`
 
 `send` also takes `files`, each one of:
