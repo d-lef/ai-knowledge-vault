@@ -31,6 +31,25 @@ class NotConnected(Exception):
     """No Drive consent yet (or it was withdrawn). The message is the link to give."""
 
 
+class DriveFull(Exception):
+    """The person's Google storage is full. The message says how full."""
+
+
+def _refusal(r: httpx.Response) -> str:
+    """Google's own reason for a refused call ('storageQuotaExceeded', ...)."""
+    try:
+        e = r.json().get("error") or {}
+        return ((e.get("errors") or [{}])[0].get("reason") or e.get("status") or e.get("message") or "")
+    except ValueError:
+        return ""
+
+
+def _check(r: httpx.Response) -> None:
+    if r.status_code == 403 and "quota" in _refusal(r).lower():
+        raise DriveFull("Google Drive is full: there is no room left in this Google account's storage.")
+    r.raise_for_status()
+
+
 def _data() -> Path:
     return Path(os.getenv("MCP_DATA_DIR", "data")).resolve()
 
@@ -161,6 +180,15 @@ class Drive:
             if not page:
                 return names
 
+    async def free(self) -> int | None:
+        """Bytes left in the person's Google storage, or None when it has no limit."""
+        r = await self.http.get(f"{API}/about", params={"fields": "storageQuota"}, headers=await self._h())
+        r.raise_for_status()
+        q = r.json().get("storageQuota") or {}
+        if not q.get("limit"):
+            return None
+        return max(0, int(q["limit"]) - int(q.get("usage") or 0))
+
     async def upload(self, path: Path, folder_id: str, name: str, mime: str | None = None) -> int:
         """Put one file into the folder at full size (a resumable upload, streamed
         from disk). Returns its size."""
@@ -170,7 +198,7 @@ class Drive:
                                  json={"name": name, "parents": [folder_id]},
                                  headers={**h, "X-Upload-Content-Length": str(size),
                                           **({"X-Upload-Content-Type": mime} if mime else {})})
-        r.raise_for_status()
+        _check(r)
         session = r.headers["location"]
 
         async def chunks():                 # an async client streams an async iterator
@@ -179,5 +207,5 @@ class Drive:
                     yield data
 
         r = await self.http.put(session, content=chunks(), headers={"Content-Length": str(size)})
-        r.raise_for_status()
+        _check(r)
         return size

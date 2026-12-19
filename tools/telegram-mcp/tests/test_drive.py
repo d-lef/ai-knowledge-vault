@@ -54,6 +54,8 @@ class FakeGoogle:
     def __init__(self):
         self.folders, self.uploaded, self.sessions = {}, {}, {}
         self.existing = {"DSC_0003.jpg"}
+        self.room = None          # bytes left in the Google account; None: no limit
+        self.full_after = None    # uploads accepted before Google says the storage is full
 
     def handler(self, req: httpx.Request) -> httpx.Response:
         u = req.url
@@ -64,6 +66,9 @@ class FakeGoogle:
                 return httpx.Response(200, json={"access_token": "at1", "refresh_token": "rt1", "expires_in": 3600})
             return httpx.Response(200, json={"access_token": "at2", "expires_in": 3600})
         assert req.headers.get("authorization", "").startswith("Bearer ") or "session" in u.path, u
+        if u.path == "/drive/v3/about":
+            q = {} if self.room is None else {"limit": "1000000000", "usage": str(1000000000 - self.room)}
+            return httpx.Response(200, json={"storageQuota": q})
         if u.path == "/drive/v3/files" and req.method == "GET":
             q = u.params["q"]
             if "mimeType" in q:
@@ -76,6 +81,9 @@ class FakeGoogle:
             self.folders[fid] = body["name"]
             return httpx.Response(200, json={"id": fid, "webViewLink": f"https://drive/{fid}"})
         if u.path == "/upload/drive/v3/files":
+            if self.full_after is not None and len(self.uploaded) >= self.full_after:
+                return httpx.Response(403, json={"error": {"code": 403, "errors": [
+                    {"reason": "storageQuotaExceeded", "message": "The user's Drive storage quota has been exceeded."}]}})
             body = json.loads(req.content)
             sid = f"session{len(self.sessions)}"
             self.sessions[sid] = body["name"]
@@ -144,6 +152,22 @@ async def main():
     j2 = tg._jobs[out.split()[2].rstrip(":")]
     await j2["task"]
     assert len(google.folders) == 1 and len(j2["skipped"]) == 2 and not j2["saved"], j2
+
+    # 6. A full Google Drive: refused before anything is copied when not one file fits ...
+    google.existing, google.uploaded = set(), {}
+    google.room = 5
+    out = await tg.drive_save("Photographer", "New", None, BASE, from_id=1, drive=mk())
+    assert out.startswith("NOT STARTED: Google Drive is full") and not google.uploaded, out
+
+    # ... and stopped, said plainly, when it fills up partway; nothing is left on the server.
+    google.room, google.full_after = BIG + 100, 1
+    out = await tg.drive_save("Photographer", "New", None, BASE, from_id=1, drive=mk())
+    assert "only part will fit" in out, out
+    j3 = tg._jobs[out.split()[2].rstrip(":")]
+    await j3["task"]
+    st = tg.drive_status(j3["id"])
+    assert len(j3["saved"]) == 1 and "STOPPED: Google Drive is full" in st and "the other 2 did not" in st, st
+    assert not j3["failed"] and not any(tg.FILES.glob("drive-*")), (j3, list(tg.FILES.glob("drive-*")))
     print("test_drive: ok")
 
 

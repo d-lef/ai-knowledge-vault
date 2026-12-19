@@ -1889,18 +1889,27 @@ async def _drive_run(j: dict, msgs: list, drive, folder_id: str) -> None:
             if name in have:
                 j["skipped"].append(name)
                 continue
+            path = tmp / name
             try:
                 path = Path(await c.download_media(m, file=str(tmp / name)))
                 mime = getattr(m.file, "mime_type", None) if m.file else None
                 j["bytes"] += await drive.upload(path, folder_id, name, mime)
                 j["saved"].append(name)
-                path.unlink(missing_ok=True)
             except Exception as e:                     # one bad file does not stop the rest
+                if type(e).__name__ == "DriveFull":
+                    left = j["total"] - len(j["saved"]) - len(j["skipped"])
+                    j["stopped"] = (f"{e} {len(j['saved'])} file(s) went in; the other {left} did not. Free up "
+                                    "space (or buy more storage) and run drive_save again: what is already "
+                                    "in the folder is skipped.")
+                    break
                 if type(e).__name__ == "NotConnected":
                     j["stopped"] = "Drive access was withdrawn; ask the user to allow it again."
                     break
-                j["failed"].append(f"#{m.id} {name}: {type(e).__name__}")
-                logger.warning("drive: #%s failed: %s", m.id, type(e).__name__)
+                why = getattr(getattr(e, "response", None), "status_code", None)
+                j["failed"].append(f"#{m.id} {name}: {type(e).__name__}" + (f" {why}" if why else ""))
+                logger.warning("drive: #%s failed: %s %s", m.id, type(e).__name__, why or "")
+            finally:
+                Path(path).unlink(missing_ok=True)
     finally:
         j["finished"] = True
         await drive.close()
@@ -1951,6 +1960,21 @@ async def drive_save(chat: str, folder: str, message_ids: list[int] | None, base
     if not msgs:
         await drive.close()
         return "No files in those messages."
+    need = sum((getattr(m.file, "size", 0) or 0) for m in msgs if m.file)
+    try:
+        room = await drive.free()
+    except Exception:
+        room = None
+    smallest = min(((getattr(m.file, "size", 0) or 0) for m in msgs if m.file), default=0)
+    if room is not None and room < smallest:
+        await drive.close()
+        return (f"NOT STARTED: Google Drive is full ({room / 1e6:,.0f} MB free; these {len(msgs)} file(s) are "
+                f"{need / 1e6:,.0f} MB). Tell the user: free up space in their Google account or buy more "
+                "storage, then ask again; nothing was copied.")
+    warn = ""
+    if room is not None and room < need:
+        warn = (f" WARNING: their Google Drive has only {room / 1e6:,.0f} MB free and these files are "
+                f"{need / 1e6:,.0f} MB, so only part will fit; the job stops and says so when it is full.")
     job = {"id": secrets.token_hex(4), "folder": folder, "folder_link": link, "total": len(msgs),
            "saved": [], "skipped": [], "failed": [], "bytes": 0, "finished": False,
            "first": msgs[0].id, "last": msgs[-1].id}
@@ -1963,7 +1987,7 @@ async def drive_save(chat: str, folder: str, message_ids: list[int] | None, base
     return (f"Started job {job['id']}: {len(msgs)} file(s), #{job['first']} to #{job['last']}, into the Drive "
             f"folder \"{folder}\" ({link}), at full size, straight from this server.{more} Files already in "
             "the folder are skipped, so running it again is safe. It takes about a minute per 100 MB; "
-            "call drive_status for progress, and tell the user when it has finished, with the folder link.")
+            "call drive_status for progress, and tell the user when it has finished, with the folder link." + warn)
 
 
 def drive_status(job: str | None = None) -> str:
