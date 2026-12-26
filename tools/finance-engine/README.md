@@ -9,17 +9,19 @@ Zenmoney stays the ledger (you log there, its bank sync runs there). This
 engine keeps a throwaway local copy of it, reads your plan, and answers:
 
 - **Where does the year end?** Savings by 31 December if the plan holds:
-  saved so far + money on hand + loans expected back + income still to come
-  − monthly lines still to come (by budget month) − what is left of each
-  annual line. The last three months' pace is shown beneath it, never as the
-  forecast.
+  saved so far + loans expected back + income still to come − the plan still
+  to pay for (monthly lines by budget month, what is left of each annual
+  line). Money on hand in the spending accounts pays for that plan first, and
+  what is left of it is never counted as saved. The last three months' pace is
+  shown beneath it, never as the forecast.
 - **Can we afford it?** `whatif "1500 EUR" sofa`: the same forecast with the
   purchase taken off.
 - **The P&L for a year**: income against the schedule, each monthly line
   (plan, average of completed months, fact), each annual line, and what was
   spent outside the plan.
 - **Budget months**: a month can start on any day (`month_start: 8`, the day
-  the salary comes). Bills (`fixed:`) count in full; the rest is spread by days.
+  the salary comes), and each counts whole, the last one past 31 December too:
+  the salary that opens it pays for all of it.
 - **Funded accounts**: money sent to an account outside the budget (a
   partner's card) counts as what it paid for there, by category, oldest
   purchases first, at the transfer's rate.
@@ -76,7 +78,7 @@ give Claude the numbers.
 See [example/plan.md](example/plan.md). Each line is a `## YEAR · Name`
 heading with `kind:` and `amount:`. The `perimeter` line (no year) lists the
 accounts in the budget and the rules: `savings:`, `counts:`, `funded:`,
-`fixed:`, `month_start:`, `neutral:`. A line that cannot be read is
+`month_start:`, `neutral:`. A line that cannot be read is
 reported, never silently dropped.
 
 ## Tests

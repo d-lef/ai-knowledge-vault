@@ -3,11 +3,12 @@ check by hand. No network.
 
 The rules, each a check below:
   - savings are the accounts the plan names (the euro accounts), nothing else;
-  - dinars and roubles on hand count at today's balance, money lent does not;
+  - money on hand in the other accounts is not savings: it pays for the plan,
+    and what is left of it on 31 December is not saved;
   - a loan counts only through a `receivable` line, and only what is still owed;
   - every income line is its own schedule;
-  - monthly spending to come is by budget month (8th to 7th): what is left of
-    the month under way, then bills in full and the rest by days up to 31 Dec;
+  - monthly spending to come is by budget month (8th to 7th), each counted
+    whole: a salary pays for its whole budget month, the January days included;
   - the pace is shown beside, never as the forecast;
   - the app's budget is written so the app's "left" is the budget's "left".
 """
@@ -82,7 +83,6 @@ PLAN = """# Plan
 kind: perimeter
 accounts: EUR Bank, USD Cash, RSD Bank, RUB Card, Debts
 savings: EUR Bank
-fixed: Bills
 month_start: 8
 
 ## 2026 · Savings
@@ -132,20 +132,36 @@ check("each income line keeps its own place: one salary and one rent to come",
 
 ml = dict(f["monthly_left"] and f["monthly_left_lines"])
 # Budget month 8 Nov – 7 Dec: cafés 200 EUR line, 50 EUR spent since the 8th on the RSD account (the card is
-# outside the budget) -> 150. Then 8 Dec – 7 Jan: cafés 15,500 RSD spread, 24 of 31 days; the bills line
-# in full in both months, nothing spent.
-cafe = (200 - 50) + E(15500) * 24 / 31
-check("monthly to come for a flexible line: what is left of the month under way, then days to 31 Dec",
+# outside the budget) -> 150. Then 8 Dec – 7 Jan, whole: cafés 15,500 RSD and the bills line, nothing
+# spent in it yet.
+cafe = (200 - 50) + E(15500)
+check("a budget month is counted whole, the one under way less what it has spent",
       abs(ml["Cafes"] - cafe) < 1e-6, (ml, cafe))
-check("a fixed line (bills) counts in full in both budget months", abs(ml["Bills / Rent"] - 2 * 400) < 1e-6, ml)
+check("every line counts in both budget months, bills and flexible alike", abs(ml["Bills / Rent"] - 2 * 400) < 1e-6, ml)
+check("the forecast pays for the plan to the end of the last budget month", f["horizon"] == "2027-01-07", f["horizon"])
 check("the 3 Nov spending (before the budget month began) is not taken off November", ml["Cafes"] > 150)
 
-parts = f["saved"] + f["on_hand"] + 300 + f["income_left"] - f["monthly_left"] - sum(v for _, v in f["annual_left"])
+spend = f["monthly_left"] + sum(v for _, v in f["annual_left"])
+parts = f["saved"] + 300 + f["income_left"] - spend + min(f["on_hand"], spend)
 check("the forecast is the sum of its parts", abs(f["projected"] - parts) < 1e-6, (f["projected"], parts))
-check("the pace is on the same basis, apart", abs(f["pace_projected"] - (parts + f["monthly_left"] - f["run_rate"] * f["months_left"])) < 1e-6)
+check("the money on hand pays for the plan and is not savings itself",
+      f["on_hand"] < spend and abs(f["covered"] - f["on_hand"]) < 1e-6, (f["on_hand"], spend, f["covered"]))
+pace = f["run_rate"] * f["months_left"]
+check("the pace is on the same basis and over the same stretch, apart",
+      abs(f["pace_projected"] - (f["saved"] + 300 + f["income_left"] - pace + min(f["on_hand"], pace))) < 1e-6)
+
+# More on hand than the plan needs: it covers the plan, and the rest is not saved.
+mirror.apply(conn, {"account": [acc("rsd", "RSD Bank", RSD, 58500 + 117 * 5000)]})
+conn.commit()
+rich = numbers.Book(conn, plan_file.load(), datetime.date(2026, 11, 29)).forecast()
+check("money left over on 31 December is never counted as saved",
+      abs(rich["projected"] - (rich["saved"] + 300 + rich["income_left"])) < 1e-6
+      and rich["covered"] < rich["on_hand"], (rich["projected"], rich["saved"], rich["on_hand"]))
+mirror.apply(conn, {"account": [acc("rsd", "RSD Bank", RSD, 58500)]})
+conn.commit()
 
 s = report.view("status")
-check("status names each part and quotes the forecast", f"{f['projected']:,.0f}" in s and "on hand now" in s
+check("status names each part and quotes the forecast", f"{f['projected']:,.0f}" in s and "money on hand, for the plan" in s
       and "loans expected back" in s and "not the forecast" in s, s)
 
 # The app's budget: plan − what the budget spent + what the app counts (in-balance, money out only).

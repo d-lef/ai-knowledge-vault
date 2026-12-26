@@ -158,10 +158,14 @@ food_left = 3 * b.money_eur(15000, "RSD", "2026-10")          # October (nothing
 check("monthly spending to come is the plan's lines in force, not the average",
       [n for n, _ in f["monthly_left_lines"]] == ["Flexible / Groceries"] and abs(f["monthly_left"] - food_left) < 1e-6,
       f["monthly_left_lines"])
-expect = f["saved"] + f["on_hand"] + 11000 - f["monthly_left"] - (100 - 4900 / 120)
-check("the projection is the sum of its parts", abs(f["projected"] - expect) < 1e-6)
-pace = f["saved"] + f["on_hand"] + 11000 - f["run_rate"] * f["months_left"] - (100 - 4900 / 120)
-check("the recent pace is worked out beside it, not instead", abs(f["pace_projected"] - pace) < 1e-6)
+spend = f["monthly_left"] + (100 - 4900 / 120)
+expect = f["saved"] + 11000 - spend + min(f["on_hand"], spend)
+check("the projection is the sum of its parts", abs(f["projected"] - expect) < 1e-6, (f["projected"], expect))
+paced = f["run_rate"] * f["months_left"]
+pace = f["saved"] + 11000 - paced + min(f["on_hand"], paced)
+check("the recent pace is worked out beside it, not instead, and over the same stretch",
+      abs(f["pace_projected"] - pace) < 1e-6 and f["horizon"] == b.budget_horizon(2026).isoformat(),
+      (f["pace_projected"], pace, f["horizon"]))
 
 s = report.view("status")
 check("status says where the year ends and against what", "Projected saved by 31 Dec 2026" in s and "2,000" in s, s)
@@ -315,6 +319,12 @@ conn.commit()
 s = report.view("status")
 check("with Zenmoney unreachable it answers from the copy and says how old it is",
       s.startswith("[These numbers are 3 hours old") and "Projected" in s, s[:300])
+
+from types import SimpleNamespace
+named = SimpleNamespace(accounts={"a": {"title": "Cash"}, "b": {"title": "Cash (partner)"}, "c": {"title": "Main card"}})
+check("an exact account name wins over a longer one that contains it", report._account_hits(named, " cash ") == ["a"])
+check("a part of a name still finds every account it is in", report._account_hits(named, "partner") == ["b"]
+      and report._account_hits(named, "ca") == ["a", "b", "c"] and report._account_hits(named, "") == [])
 
 print(f"\n{ok} passed, {fails} failed")
 sys.exit(1 if fails else 0)

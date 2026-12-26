@@ -16,7 +16,6 @@ kind: perimeter
 accounts: Main card, Cash, Savings account
 savings: Savings account
 counts: Partner cash = Partner / Pocket money
-fixed: Bills
 month_start: 1
 neutral: Correction
 

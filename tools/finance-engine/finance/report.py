@@ -65,17 +65,21 @@ def _forecast_lines(f: dict, less: float = 0.0, what: str = "") -> list:
     verdict = (f"{_n(gap)} {S} above the target" if gap >= 0 else f"{_n(-gap)} {S} short of the target")
     out = [f"Projected saved by 31 Dec {f['year']}: {_n(projected)} {S} of {_n(f['target'])} — {verdict}."]
     out.append(f"  saved so far                      {_n(f['saved']):>9}")
-    out.append(f"  + money on hand now               {_n(f['on_hand']):>9}")
     rec = sum(v for _, v in f["receivable"])
     if f["receivable"]:
         who = ", ".join(f"{n.split(' / ')[-1]} {_n(v)}" for n, v in f["receivable"])
         out.append(f"  + loans expected back by 31 Dec   {_n(rec):>9}   ({who})")
     out.append(f"  + income still to come            {_n(f['income_left']):>9}   ({f['payments_left']} payments)")
     top_m = ", ".join(f"{n.split(' / ')[-1]} {_n(v)}" for n, v in sorted(f["monthly_left_lines"], key=lambda x: -x[1])[:4])
-    out.append(f"  − monthly lines to come (the plan) {_n(f['monthly_left']):>8}" + (f"   ({top_m})" if top_m else ""))
+    out.append(f"  − monthly lines, to {f['horizon']}".ljust(36) + f"{_n(f['monthly_left']):>9}"
+               + (f"   ({top_m})" if top_m else ""))
     left = sum(v for _, v in f["annual_left"])
     top = ", ".join(f"{n.split(' / ')[-1]} {_n(v)}" for n, v in sorted(f["annual_left"], key=lambda x: -x[1])[:4])
     out.append(f"  − annual lines not yet spent      {_n(left):>9}" + (f"   ({top})" if top else ""))
+    spare = f["on_hand"] - f["covered"]
+    out.append("  + money on hand, for the plan".ljust(36) + f"{_n(f['covered']):>9}   "
+               + (f"({_n(f['on_hand'])} on hand; the {_n(spare)} over it is not saved)" if spare >= 1
+                  else f"({_n(f['on_hand'])} on hand, all of it needed)"))
     if less:
         out.append(f"  − {what or 'this purchase'}".ljust(36) + f"{_n(less):>9}")
     out.append(f"At the pace of {f['run_window'][0]}…{f['run_window'][1]} instead of the plan "
@@ -226,6 +230,14 @@ def by_category(name: str | None, period: str | None = None) -> str:
     return "\n".join(out)
 
 
+def _account_hits(book, words: str) -> list:
+    """Accounts the words name. An exact title wins over titles that contain the
+    words, so "Cash" is that account even beside "Cash (partner)"."""
+    w = words.strip().lower()
+    exact = [i for i, a in book.accounts.items() if a["title"].strip().lower() == w]
+    return exact or [i for i, a in book.accounts.items() if w and w in a["title"].lower()]
+
+
 def transactions(period: str | None = None, category: str | None = None,
                  account: str | None = None, query: str | None = None) -> str:
     book, note = _book()
@@ -243,7 +255,7 @@ def transactions(period: str | None = None, category: str | None = None,
         said.append(", ".join(names) or "no category")
     acc = None
     if account:
-        hits = [i for i, a in book.accounts.items() if account.strip().lower() in a["title"].lower()]
+        hits = _account_hits(book, account)
         if len(hits) != 1:
             return (f"'{account}' matches {len(hits)} accounts. The accounts are: "
                     + ", ".join(sorted(a["title"].strip() for a in book.accounts.values() if not a.get("archive"))) + ".")

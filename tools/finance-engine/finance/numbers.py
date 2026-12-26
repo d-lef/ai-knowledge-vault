@@ -249,9 +249,6 @@ class Book:
         else:
             self.savings_accounts = {i for i in self.perimeter if self.accounts[i].get("savings")}
         self.debt_accounts = {i for i in self.perimeter if self.accounts[i].get("type") == "debt"}
-        # `fixed: Bills` — lines paid in full in any month they fall in;
-        # the rest are spread over the days of their month (see forecast).
-        self.fixed = [t.strip() for t in ((line.fields.get("fixed") if line else "") or "").split(",") if t.strip()]
         # `month_start: 8` — the day the budget month starts (Zenmoney's too).
         ms = ((line.fields.get("month_start") if line else "") or "1").strip()
         self.month_start = int(ms) if ms.isdigit() and 1 <= int(ms) <= 28 else 1
@@ -551,20 +548,18 @@ class Book:
     def _next_budget_month(self, s: date) -> date:
         return (s.replace(day=28) + timedelta(days=4)).replace(day=self.month_start)
 
-    def _is_fixed(self, name: str) -> bool:
-        return any(name == g or name.startswith(g + " / ") for g in self.fixed)
-
     def monthly_to_come(self, year: int) -> list:
-        """[(name, eur)]: each monthly line's spending still to come by 31 Dec,
-        by budget month (`month_start` to the day before the next one).
+        """[(name, eur)]: each monthly line still to be paid for, by budget
+        month (`month_start` to the day before the next one).
 
-        The budget month under way counts what is left of its line after what
-        was spent in it since it began, never below zero. A later budget month
-        counts its line. A line in `fixed` (bills) is counted in full in any
-        budget month that starts by 31 Dec, since it is paid early in the
-        month; the others are spread over their month's days, and only the days
-        up to 31 Dec count. Which line applies is the plan's for the month the
-        budget month starts in."""
+        **A budget month is counted whole**, including the one that runs past
+        31 December: the salary that opens a budget month pays for all of it,
+        so that money is spoken for before any of it can be saved. Counting
+        only the days up to 31 December makes the year end look better than it
+        is. Every budget month beginning on or before 31 December counts; the
+        one under way counts what is left of its lines after what has been
+        spent in it, never below zero. Which line applies is the plan's for the
+        month the budget month starts in."""
         lines = self._line_tags(year)
         today, end = self.today, date(year, 12, 31)
         out = []
@@ -572,36 +567,47 @@ class Book:
             tags, left = lines[("monthly", name)], 0.0
             s = self.budget_month_start(today)
             while s <= end:
-                e = self._next_budget_month(s) - timedelta(days=1)
                 amt = self.plan.monthly_amount(name, s.year, s.month) if s.year == year else None
                 if amt:
                     eur = self.money_eur(amt[0], amt[1], s.isoformat()[:7])
-                    first = max(s, today)
                     if s <= today:
                         eur = max(eur - self.spent(tags, s.isoformat(), today.isoformat())[1], 0)
-                    if not self._is_fixed(name):
-                        eur *= ((min(e, end) - first).days + 1) / ((e - first).days + 1)
                     left += eur
                 s = self._next_budget_month(s)
             if left >= 1:
                 out.append((name, left))
         return out
 
+    def budget_horizon(self, year: int) -> date:
+        """The last day the forecast pays for: the end of the last budget month
+        that begins on or before 31 December (7 January for `month_start: 8`)."""
+        s = self.budget_month_start(self.today)
+        end = date(year, 12, 31)
+        while self._next_budget_month(s) <= end:
+            s = self._next_budget_month(s)
+        return self._next_budget_month(s) - timedelta(days=1)
+
     def forecast(self) -> dict:
         """Savings by 31 December if the plan holds.
 
             saved so far (the savings accounts, against 1 January)
-          + money on hand now in the other accounts (spent before more
-            savings are converted; none is expected left on 31 Dec)
           + loans expected back by 31 Dec (`receivable` lines)
           + income still to come, line by line
-          − monthly spending still to come, by budget month (monthly_to_come)
-          − what is left of each annual line
+          − the plan still to pay for: the monthly lines of every budget month
+            that starts by 31 Dec, whole, plus what is left of the annual lines
+          + the money on hand in the other accounts, which pays for that plan,
+            but only as far as it goes
+
+        **Savings are the savings accounts, and nothing else.** Money in the
+        spending accounts is set aside to be spent: it pays for the plan before
+        any savings are touched, and what is left of it on 31 December is not
+        counted as saved.
 
         One forecast, computed here, which every AI quotes; money lent is
         outside it unless a line says it is expected back. The last three
         months' average is worked out too, as `pace_projected`, on the same
-        basis, and is shown beneath, never as the forecast.
+        basis and over the same stretch, and is shown beneath, never as the
+        forecast.
         """
         today, year = self.today, self.today.year
         p = self.pnl(year)
@@ -614,8 +620,11 @@ class Book:
                        if sign < 0 and window_start <= day <= window_end.isoformat()
                        and key not in p["annual_tags"])
         rate = everyday / 3
-        days = calendar.monthrange(year, today.month)[1]
-        months_left = (days - today.day + 1) / days + (12 - today.month)
+        # The pace is a monthly average, so its stretch is measured in average
+        # months, and it is the stretch the plan is counted over: otherwise the
+        # two numbers under each other would not be comparable.
+        horizon = self.budget_horizon(year)
+        months_left = max((horizon - today).days + 1, 0) / 30.44
 
         annual_left = [(a["name"], max(a["plan_eur"] - a["fact_eur"], 0)) for a in p["annual"]]
         annual_left = [(n, v) for n, v in annual_left if v >= 1]
@@ -624,8 +633,10 @@ class Book:
         monthly_left = self.monthly_to_come(year)
         planned = sum(v for _, v in monthly_left)
 
-        base = (p["saved"] + on_hand + sum(v for _, v in receivable) + p["income_left"]
-                - sum(v for _, v in annual_left))
+        spend_left = planned + sum(v for _, v in annual_left)
+        pace_spend = rate * months_left
+
+        base = p["saved"] + sum(v for _, v in receivable) + p["income_left"]
         return {
             "year": year, "target": p["target"], "saved": p["saved"], "savings": p["savings"],
             "on_hand": on_hand, "receivable": receivable,
@@ -633,8 +644,10 @@ class Book:
             "monthly_left": planned, "monthly_left_lines": monthly_left,
             "run_rate": rate, "run_window": (window_start[:7], window_end.isoformat()[:7]),
             "months_left": months_left, "annual_left": annual_left,
-            "projected": base - planned,
-            "pace_projected": base - rate * months_left,
+            "horizon": horizon.isoformat(),
+            "spend_left": spend_left, "covered": min(on_hand, spend_left),
+            "projected": base - spend_left + min(on_hand, spend_left),
+            "pace_projected": base - pace_spend + min(on_hand, pace_spend),
         }
 
     # ------------------------------------------------------------ drill-down
