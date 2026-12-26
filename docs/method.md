@@ -20,6 +20,7 @@ surface reads and writes: the phone app, the desktop app, Claude Code, a bot.
 - **The profile is injected, not fetched.** `projects/me/me.md` goes into every
   conversation, whether or not the model thinks to ask. A model cannot be
   relied on to call a read tool unprompted; a few hundred words of context can.
+  The short core of rules for working with you goes in with it (§10).
 - **The AI maintains it, during normal conversation.** The owner never "updates
   the system". A preference, a constraint, a conclusion or a correction is
   written down when it is said. Corrections are the most valuable writes.
@@ -61,8 +62,9 @@ projects/
     me.md                    your profile. Read first, in every conversation
     taste.md                 standing preferences in books, film, games
     taste-ledger.md          the items consumed, with a schema
-    working-with-me.md       your skills, listed with when to read each
-    plan-a-trip.md           skills: how a recurring job is done
+    working-with-me.md       the core rules, and which topic file to read when
+    mistakes.md              the log of the AI's mistakes
+    plan-a-trip.md           topic files: how a kind of work is done
     writing-voice.md  writing-method.md  office-visit.md
   partner/                   the second person's area (shared vault only)
     partner.md               their profile; owner: partner
@@ -77,6 +79,7 @@ projects/
   health/                    an area with a method and three ledgers
     health.md  method.md  records.md  opinions.md  medications.md
   2027-03-trip-to-lisbon.md  a project
+  archive/                   the notes of archived projects
 ```
 
 - **Only system files sit at the top**: `README.md` and `AGENTS.md`. Everything
@@ -115,8 +118,13 @@ PARA usually means Projects, Areas, Resources, Archive. The vault uses three:
 - **The status is a field in the notes' front matter**: `status: open`,
   `status: area` or `status: archived`. If you run a task system, it holds the
   status and the tools keep the field in step with it.
-  **Status is not in the path**: the notes never move when a project becomes
-  an area or is archived, so nothing that mentions them breaks.
+  An archived project's notes also move to `projects/archive/`, out of the way
+  of what is live, and move back if it is reopened. Nothing that mentions them
+  breaks: the read and write tools find a file by its path on either side of the
+  move, and by its old names.
+- **The file follows its project's name.** When a project is renamed, its file
+  or folder takes the new name and the old one goes on `was:` (below). One name
+  everywhere: the task system, the notes, the drive folder.
 - **A project is never the child of an area.** They sit at the same level.
   While a project works on an area (fixing a back problem, under health), the
   area's main file carries one line linking to the project, and the project
@@ -138,8 +146,9 @@ PARA usually means Projects, Areas, Resources, Archive. The vault uses three:
   conclusion, so it goes in an area. No: a price, a candidate, an order number,
   what was tried on Tuesday, so it goes in the project's notes.
 - **Closing a project** sorts its notes once: what outlives it is copied into
-  the right area, the status becomes archived, and the notes stay where they
-  are. They are the record for next time.
+  the right area, the status becomes archived, and the notes move to
+  `projects/archive/`, still read, searched and written like any others. They
+  are the record for next time.
 
 ### Notes are joined by their front matter
 
@@ -311,7 +320,9 @@ friends, colleagues, your barber: anyone you need to remember something about.
   tool writes the front matter and refuses a file with no title.
 - **Append inside the existing section** on a topic rather than starting a
   second one. A second section on a topic the file already covers is the most
-  common mistake.
+  common mistake. **Two sections with the same heading are refused**: the tool
+  could no longer tell them apart, so later entries land in the wrong one. A
+  dated log is where it happens, when two surfaces each open the same day.
 - **One fact per line** where facts are listed; prose where reasoning matters.
 - **Record the fact, not the correction.** If the owner misremembers, write the
   right fact and move on.
@@ -320,21 +331,50 @@ friends, colleagues, your barber: anyone you need to remember something about.
 - **Every write is a commit** whose author is the surface that made it
   (`claude-app`, `claude-code`, `bot`), so "who writes best?" can be answered
   from the history.
+- **With a server running, every surface writes through its tools**, never
+  straight into the files. A line appended by hand on the server is not checked,
+  not logged, not committed and not pushed; ours sat there unnoticed until a
+  nightly check found it.
 
-## 10. Skills are files in a person's area
+## 10. How the AI works with you: a short core, and topic files
 
-How you want a recurring kind of work done (writing as you, planning a trip,
-laying out travel in the calendar) is a **file in your own area**, read in full
-before that work. Not a skill inside one assistant, which only that assistant
-sees.
+Rules for working with you pile up fast, and a model that is handed all of them
+in every conversation follows none of them well. So they live in two layers:
+
+- **The core**, in `working-with-me.md`: the few rules that apply to every
+  reply (the language, how long, what to do without asking, what always to ask
+  about). It is loaded whole into every session, beside the profile, and again
+  after a long session is compacted. It stays short: a rule earns its place only
+  if every conversation needs it.
+- **Topic files**, one per kind of work (writing as you, planning a trip, your
+  inbox, your calendar), read in full **before** that work and not otherwise.
+  The core's last rule lists them, each with when to read it.
+
+These are files in your own area, not a skill inside one assistant, which only
+that assistant sees.
 
 - One file per kind of work, in `projects/me/` (`plan-a-trip.md`,
-  `writing-voice.md`). `working-with-me.md` lists them, each with when to read
-  it, and the profile points to that list.
+  `writing-voice.md`).
 - A skill both people follow (how you travel together) can live in a shared
   area's notes as a "How to …" section instead.
-- A correction the owner makes is written into the skill, in the same turn,
-  with its date. Not into a session's private memory.
+- **A rule agreed in a chat is written down in the same turn**, into the core
+  or the topic file it belongs to, with its date. A rule that lives only in one
+  chat, or in a session's private memory, is lost by the next one.
+
+### The mistakes log
+
+**Every AI mistake gets one line, in the turn it comes up**, whether the owner
+points it out or the AI notices it: the date, what went wrong, what should have
+happened, and the rule it broke or the root cause.
+
+- **What counts as a mistake**: an agreed rule or commitment that was not kept
+  when it was needed. A judgement that turns out wrong (a forecast, a guess at a
+  cause) is not one; correct the notes and move on. Without this line the log
+  fills with noise.
+- **Fixing the case does not replace the line.** The log is read back together,
+  now and then, to find the cause several lines share and change the system: a
+  check in a tool, a clearer rule, a rule moved to where it is actually read.
+- It is one file every session knows about: `projects/me/mistakes.md`.
 
 ## 11. Health: an area with a method and ledgers
 
@@ -344,8 +384,8 @@ procedure as well as facts.
 - **`method.md`**: how any AI must reason about the owner's health. The owner's
   own rules first; the record before the answer; protocols for a new symptom,
   for re-evaluating a diagnosis, for reading a lab result; a challenger pass
-  before any substantive conclusion; how to weigh sources; red flags that
-  override everything; how to communicate. Every AI reads it before reasoning
+  before any substantive conclusion; how to weigh sources; alarm features that
+  reorder the differential and the tests; how to communicate. Every AI reads it before reasoning
   about a symptom, result, doctor, drug or treatment.
 - **Three ledgers**, each with a schema:
   - `records.md`: what was **measured** (labs, imaging, endoscopy, pathology).
@@ -390,10 +430,11 @@ shared projects. The rule is the one every file system has:
 
 - **A file without these lines takes its folder main file's rule**, else the
   folder's `README.md`, walking up to the root; else the vault's default owner
-  and `read`. So `projects/partner/partner.md` with `owner: partner` makes
-  every file in that folder the partner's, and `projects/people/people.md` with
-  `access: edit` shares every person file.
-- **Only the owner changes who may do what**, through a share tool. A write
+  and `edit`. So `projects/partner/partner.md` with `owner: partner` makes
+  every file in that folder the partner's, and one main file with `access: read`
+  keeps its whole folder for the owner to write.
+- **Only the owner changes who may do what**, through a share tool, for a whole
+  project at once: every file of it gets the same access. A write
   cannot change `owner` or `access` unless the writer owns the file.
 - **A new file is born with its maker as owner.**
 - **Each surface knows who it is**: one configured user per connector.

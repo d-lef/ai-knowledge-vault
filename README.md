@@ -67,18 +67,20 @@ mine.
 - **The AI keeps it during normal conversation.** When you state a preference,
   correct the AI or reach a conclusion, it writes it down. Corrections are the
   most valuable writes.
-- **One file is read first, always**: your profile, `projects/me/me.md`, a few
-  hundred words on who you are and how to work with you. Everything else is
-  read when needed, and a read that misses returns the list of everything
-  there is, so the AI never gives up.
+- **Two short files are read first, always**: your profile, `projects/me/me.md`,
+  and the core rules for working with you, `projects/me/working-with-me.md`.
+  Everything else is read when needed, and a read that misses returns the list
+  of everything there is, so the AI never gives up.
 - **Facts carry where they came from and when**: what you said, what an AI
   concluded, each with a date.
 - **Lists are tables the AI can't break.** Books read, lab results,
   medications: each file declares its fields, and the write tool refuses an
   entry that doesn't fit.
-- **Skills are files too.** "How to write as me", "how to plan a trip": any AI
-  reads the file before that kind of task, so every surface follows the same
-  rules.
+- **Rules for each kind of work are files too.** "How to write as me", "how to
+  plan a trip": any AI reads the file before that kind of task, and only then,
+  so every surface follows the same rules and none is buried under all of them.
+- **The AI's mistakes are logged.** One line each, read back together now and
+  then to fix the cause rather than the case.
 - **Photos and scans live on your drive.** The vault is text only; the notes
   say what each file is and what in it matters.
 
@@ -96,16 +98,17 @@ framework is in [docs/memory-research.md](docs/memory-research.md).
 | [docs/use-cases.md](docs/use-cases.md) | Eight use cases, each with its problem, its files and its method |
 | [docs/memory-research.md](docs/memory-research.md) | The agent-memory approaches considered, and why this design was chosen |
 | [docs/server.md](docs/server.md) | The contract of the knowledge tools (`knowledge_read`, `knowledge_write`, `knowledge_share`), so you can implement a server |
-| [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, taste and its ledger, skills: writing as you, planning a trip, an office visit), a partner's area, people, shared areas (household, travel, family documents, family finances), a health area with its method and three ledgers, an example project. Fictional data only |
-| [tools/telegram-mcp/](tools/telegram-mcp/) | A remote MCP server that gives Claude your own Telegram account, built to sit beside a knowledge vault |
+| [vault-template/](vault-template/) | An empty vault to copy: `AGENTS.md`, your area (profile, the core rules for working with you, a mistakes log, taste and its ledger, topic files: writing as you, planning a trip, an office visit), a partner's area, people, shared areas (household, travel, family documents, family finances), a health area with its method and three ledgers, an example project. Fictional data only |
+| [tools/](tools/README.md) | Four standalone tools to connect beside the vault: Telegram, family finance, a games catalogue, family photos |
 
 ### Tools
 
 Standalone tools, each with its own README and tests ([tools/README.md](tools/README.md) lists what comes later):
 
-- [tools/telegram-mcp/](tools/telegram-mcp/) — Claude on your own Telegram account, as a remote MCP server.
+- [tools/telegram-mcp/](tools/telegram-mcp/) — Claude on your own Telegram account, as a remote MCP server: read, search, send, groups, and files out of a chat at full size, to a link or straight into your Google Drive.
 - [tools/finance-engine/](tools/finance-engine/) — family finance on Zenmoney: the plan as markdown, one deterministic year-end forecast, can-we-afford, budget months.
 - [tools/games-catalogue/](tools/games-catalogue/) — every game on the UK PlayStation Store and Steam with reviews, tags, Steam Deck status and tonight's prices.
+- [tools/immich-photos/](tools/immich-photos/) — your family photo library ([Immich](https://immich.app)) in Claude, read-only: search by meaning, people, places and dates, and full-resolution photos in the chat.
 
 A standalone knowledge MCP server is planned. The original one is part of a
 larger personal system (it also serves a task manager), so this first version
@@ -116,7 +119,8 @@ describes its contract instead of shipping it.
 ### 1. Create your vault (5 minutes)
 
 ```bash
-cp -r vault-template ~/knowledge-vault
+git clone https://github.com/d-lef/ai-knowledge-vault.git
+cp -r ai-knowledge-vault/vault-template ~/knowledge-vault
 cd ~/knowledge-vault
 git init && git add -A && git commit -m "Start my vault"
 ```
@@ -131,8 +135,9 @@ Pick the simplest route that covers the surfaces you use:
 
 - **Claude Code only.** Open the vault folder in Claude Code, or add a line to
   your global `CLAUDE.md`: "My knowledge vault is at `~/knowledge-vault`. Read
-  `projects/me/me.md` and `AGENTS.md` at the start of every session; follow
-  `AGENTS.md` when writing; commit after every write." Claude Code can read and
+  `projects/me/me.md`, `projects/me/working-with-me.md` and `AGENTS.md` at the
+  start of every session; follow `AGENTS.md` when writing; commit after every
+  write." Claude Code can read and
   write the files directly.
 - **Claude Desktop, on one machine.** Add a filesystem MCP server pointed at the
   vault folder, and put the same instruction in a Project's instructions.
@@ -140,15 +145,18 @@ Pick the simplest route that covers the surfaces you use:
   [docs/server.md](docs/server.md) in front of the vault, on an always-on box,
   behind HTTPS with OAuth. Add it in claude.ai → Settings → Connectors. This is
   what the original setup does; it is the route that makes "any chat, any
-  device" true.
+  device" true. The server itself is not in this repository: you build it from
+  the contract, with Claude Code for example, so it takes longer than the rest of
+  this list.
 
 ### 3. The first conversation (10 minutes)
 
 Start a new chat with the vault connected and say something like:
 
-> Read AGENTS.md and projects/me/me.md in my vault. Then interview me to fill
-> in my profile: who I am, where I live, my languages, my household, how I like
-> to be worked with. Ask a few questions at a time. Write each answer as you
+> Read AGENTS.md, projects/me/me.md and projects/me/working-with-me.md in my
+> vault. Then interview me to fill in my profile (who I am, where I live, my
+> languages, my household) and the core rules for working with me. Ask a few
+> questions at a time. Write each answer as you
 > go, marked *(direct)* with today's date. Keep the profile short; anything
 > long goes in its own file in projects/me/ with a pointer from the profile.
 

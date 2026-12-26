@@ -22,8 +22,9 @@ How the files are kept:
 - **Names**: a project is named for what is being done ("Renew the passport");
   an area is a noun ("Household"); a trip is "Trip to <place>". A dated project
   file starts with its year and month: `2027-03-trip-to-lisbon.md`.
-- **Status is a field, not a folder.** Archiving changes `status`; the file does
-  not move, so nothing that mentions it breaks.
+- **Archiving** sets `status: archived` and moves the file (or folder) to
+  `projects/archive/`, with the old path in `was`. Reopening moves it back. An
+  archived file is read, searched and written like any other.
 - **A renamed file keeps its old name** in its `was` field, so a read by the old
   name still finds it. No stub or pointer files.
 - **A project is never inside an area.** While a project works on an area, the
@@ -31,5 +32,5 @@ How the files are kept:
 - **Undone things are tasks**, in the task system, not lines in the notes.
 - **Files are not kept here.** Photos and PDFs live on the drive, in the
   object's folder; the notes say what each file is and what in it matters.
-- **When a project closes**, copy what will stay true into the right area, set
-  `status: archived`, and leave the notes: they are the record for next time.
+- **When a project closes**, copy what will stay true into the right area, then
+  archive its notes: they are the record for next time.

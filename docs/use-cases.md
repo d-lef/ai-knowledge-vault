@@ -58,7 +58,7 @@ treated as truth, and so does your own theory.
   (your own trend before the population range).
 - **A challenger pass** before every conclusion: anchoring, premature closure,
   diagnostic momentum, a drug causing the symptom, sycophancy, must-not-miss.
-- **Red flags** change the differential and the order of tests.
+- **Alarm features** change the differential and the order of tests.
 - **Guidelines and drug labels are read, never recalled**, and cited.
 - **A prescription is a hypothesis**, judged by its result.
 - **The strongest model** does the deciding reasoning; a smaller one files
@@ -134,10 +134,11 @@ sheet nobody updates.
 **The method.**
 - **Budget months run salary day to salary day.**
 - **One deterministic year-end forecast, computed by code** from the plan and
-  the bank data: saved so far, plus money on hand, plus income to come, minus
-  the monthly lines to come by budget month, minus what is left of each annual
-  line. Every AI quotes that number. Never two numbers; the recent pace may be
-  shown on its own line, labelled as the pace.
+  the bank data: saved so far, plus income to come, minus the plan still to pay
+  for (monthly lines by budget month, each counted whole, and what is left of
+  each annual line). Money in the spending accounts pays for that plan first and
+  is never counted as saved. Every AI quotes that number. Never two numbers; the
+  recent pace may be shown on its own line, labelled as the pace.
 - **"Can we afford X?"** is the forecast less X, against the target: one
   subtraction, and the AI says which lines could absorb it.
 - A refund is money back in the category of what was refunded, never income.

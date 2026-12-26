@@ -26,7 +26,7 @@ else. Nothing about one purchase or one trip.
 - <What I never want: e.g. reminders, emojis, being asked for facts that are already written down> *(direct)*
 
 ## Pointers
-- Skills: `projects/me/working-with-me` lists how I want each recurring kind of work done. Read the skill before that work.
+- How to work with me: `projects/me/working-with-me`. Read it with this file, every time; it names the topic file to read before each kind of work.
 - Trips: read `projects/travel` and follow `projects/me/plan-a-trip` before planning any trip.
 - Writing as me: read `projects/me/writing-voice` and `projects/me/writing-method` before any message as me.
 - Documents: copy personal data from `projects/family-documents`; never ask for what is there.

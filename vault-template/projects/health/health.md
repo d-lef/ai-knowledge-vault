@@ -30,7 +30,7 @@ AI's readings, hypotheses and experiments go in the project working on a problem
 
 ## Problems being worked on
 <!-- One line per open problem, linking to its project, e.g.
-- Recurring headaches: [Fix the headaches](../2027-02-fix-the-headaches.md) -->
+- Recurring headaches: `projects/2027-02-fix-the-headaches` (Fix the headaches; an example, no such file here) -->
 
 ## Doctors and clinics
 - <name, specialty, where, how to book>; person file in `projects/people/` if they matter beyond one visit *(direct)*

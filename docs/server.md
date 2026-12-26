@@ -38,6 +38,14 @@ tool per area, or a separate search tool, makes the model guess which to call.
 - Old names: a file's `was:` line lists the names it had. Every lookup by path
   (read, write, share, and any code that opens a file by name) resolves through
   it, so renaming a file never needs a stub.
+- Archived projects: their notes live in `projects/archive/`. When the task
+  system archives, reopens or renames a project, the server moves or renames its
+  file or folder, rewrites `status`, and puts the old path on `was:`. A path
+  asked for on either side (`projects/<name>` or `projects/archive/<name>`)
+  finds the file.
+- A commit made by hand in the server's working tree is not pushed by the tools.
+  A small `post-commit` hook that pushes anything not authored by the tools
+  closes that gap.
 
 ## `knowledge_read(area?, query?)`
 
@@ -111,6 +119,9 @@ level. A missing section is refused with the list of headings the file has.
   (`area='project:<id>'` or `project:<id>/<name>`), which writes the
   front matter with `project: <id>`. A hand-typed path would create notes that belong to
   nothing. Nothing new is created at the top level.
+- **A heading the file already has is never added a second time.** An append
+  whose content opens with an existing heading is refused, and the reply says to
+  call again with that `section`, or to use `replace_section`.
 - **Schema.** If the file has a fenced `schema` block, every entry this write
   adds or changes is checked: required fields present, listed values only, no
   unknown fields. Unchanged entries are not checked. The refusal lists each
@@ -146,7 +157,8 @@ free_text_field:
 
 ## `knowledge_share(area, level)`
 
-Sets who may do what with a file or a project's notes.
+Sets who may do what with a file, or with a project: every file of the project
+the caller owns gets the same level.
 
 - `level`: `edit` (default: everyone reads and writes; removes the `access`
   field), `read` (everyone reads, only the owner writes), `closed` (only the
@@ -193,3 +205,8 @@ a small model, say) should inject its user's profile whole (`projects/me/me.md`,
 other person's profile file for their connector), plus the menu, into every
 conversation. A few hundred words, no model call. This is what makes a new
 session already know who it is talking to.
+
+Inject the core of `projects/me/working-with-me.md` the same way (method.md §10):
+the rules every reply needs, ending with the list of topic files to read before
+each kind of work. In a connector, the server's instructions can name both files
+and say to read them first.

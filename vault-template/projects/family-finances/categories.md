@@ -20,7 +20,6 @@ How a transaction gets its category, in order:
 
 ## Rent and utilities
 - Rent, electricity, water, heating, internet, phone plans. *(direct)*
-- Paid early in the budget month, so the plan marks it `fixed: yes`. *(direct)*
 
 ## Food and groceries
 - Supermarkets, markets, bakeries, food delivered to cook at home. *(direct)*

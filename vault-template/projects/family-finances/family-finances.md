@@ -40,18 +40,22 @@ queried, never copied here.
 savings on 31 December
   = saved so far (the accounts named on the plan's `savings:` line, now
     against 1 January)
-  + money on hand in the spending accounts now
   + income still to come, from the plan's income schedule
-  - monthly lines still to come, budget month by budget month
-  - what is left of each annual line: max(plan - spent, 0)
+  - the plan still to pay for:
+      monthly lines still to come, budget month by budget month
+      + what is left of each annual line: max(plan - spent, 0)
+  + money on hand in the spending accounts, up to what that plan needs
 ```
 
 - **Budget months run salary day to salary day** (`month_start:` on the plan's
   perimeter line). The month under way counts what is left of its line after
   what was spent in it, never below zero; later months count their line.
-- Fixed lines (bills paid early in the month) count in full in any budget
-  month that starts before 31 December; the others count only the days up to
-  31 December.
+- **A budget month counts whole**, the last one too, though it runs past
+  31 December: the salary that opens it pays for all of it, so that money is
+  spoken for before any of it can be saved.
+- **Savings are the savings accounts and nothing else.** Money in the spending
+  accounts pays for the plan first; what is left of it on 31 December is not
+  counted as saved.
 - Spending in a category with no plan line is shown as unplanned when it
   happens, and is not forecast.
 - Exchange rates come from the family's own conversions, not a typed table.

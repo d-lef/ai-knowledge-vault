@@ -17,7 +17,6 @@ file, never the other way round. Raising a line is a write here, with a
 ## 2027 · Food and groceries
 kind: monthly
 amount: 600 EUR
-fixed: no
 ```
 
 - The heading is `<year> · <category>`, the category exactly as named in
@@ -30,15 +29,12 @@ fixed: no
 - **from**: the first month the line applies, `YYYY-MM`. A line that changes
   mid-year gets a second entry with a later `from:`; the latest one that has
   started is in force. The earlier entry stays.
-- **fixed**: `yes` for bills paid early in the month (rent, utilities); they
-  count in full in the forecast for any month that starts before year end.
 
 ```schema
 under: Items
 kind*: monthly | annual | income | target
 amount*:
 from:
-fixed: yes | no
 ```
 
 ## Perimeter
@@ -63,28 +59,23 @@ amount: 3000 EUR ×6, 3200 EUR ×6
 ## 2027 · Rent and utilities
 kind: monthly
 amount: 1100 EUR
-fixed: yes
 
 ## 2027 · Food and groceries
 kind: monthly
 amount: 600 EUR
-fixed: no
 
 ## 2027 · Food and groceries
 kind: monthly
 amount: 550 EUR
 from: 2027-07
-fixed: no
 
 ## 2027 · Eating out and leisure
 kind: monthly
 amount: 250 EUR
-fixed: no
 
 ## 2027 · Transport
 kind: monthly
 amount: 120 EUR
-fixed: no
 
 ## 2027 · Health
 kind: annual

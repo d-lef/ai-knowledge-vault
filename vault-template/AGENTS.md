@@ -18,8 +18,9 @@ again. That is the failure this vault exists to prevent.
 - how they want to think: principles, decision frames
 - what happened and why, when it will matter later
 - health records and the health protocol: these have no other home
-- **how they want a recurring job done**: a skill, as a file in their own
-  area (`projects/me/`), listed in `projects/me/working-with-me.md`
+- **how they want a recurring job done**: a topic file in their own area
+  (`projects/me/`), listed in `projects/me/working-with-me.md`
+- **your own mistakes**: one line each in `projects/me/mistakes.md`
 
 **Do not store** what already has a home. Query it instead:
 
@@ -42,10 +43,12 @@ of a project or an area, under `projects/` (see its `README.md`):
 | Path | Holds |
 |---|---|
 | `projects/me/me.md` | the owner's profile: identity, location, languages, how to work with them. **Read first, in every conversation, so it stays short** |
-| `projects/me/` | every other file about the owner: taste, taste-ledger, skills (`working-with-me.md` lists them), work, principles |
+| `projects/me/working-with-me.md` | the core rules for working with the owner. **Read with the profile, in every conversation**; it names the topic file to read before each kind of work |
+| `projects/me/` | every other file about the owner: taste, taste-ledger, topic files, the mistakes log, work, principles |
 | `projects/partner/` | the second person's area, in a shared vault; theirs |
 | `projects/people/` | everyone else, one file each; see `people.md` |
 | `projects/<name>.md` or `projects/<name>/` | one project or area each |
+| `projects/archive/` | the notes of archived projects, read and searched like any others |
 
 A topic that outgrows one file becomes a folder whose main file has the
 folder's name. Never create a file at the top level.
@@ -62,7 +65,7 @@ Before writing, ask one question: **will this still be true when the thing the
 owner is working on is finished?**
 
 - **Yes**: a standing preference, a constraint, a conclusion. It goes in an
-  area or a root file. "Never half-in-ear earbuds."
+  area. "Never half-in-ear earbuds."
 - **No, or only for the next time the same thing is done**: a price, a shop, a
   candidate, an order number, what was tried on Tuesday. It goes in that
   project's notes.
@@ -72,8 +75,9 @@ the area's main file has one line linking to the project, and the project's
 notes link back. The area keeps facts; the project keeps the investigation.
 
 **When a project closes**, its notes are sorted once: copy what outlives the
-project into the right area, and leave the rest where it is. The notes stay;
-they are the record for next time.
+project into the right area, set `status: archived`, and move the file to
+`projects/archive/` with its old path on `was:`. The notes stay; they are the
+record for next time.
 
 ## Provenance: three markers
 
@@ -113,7 +117,8 @@ load-bearing**: a parked disagreement is not a consensus.
    **A folder says how its files are kept** in its main file or its
    `README.md`; read it before adding a file there.
 3. **Append inside the existing section** on a topic. A second section on a
-   topic the file already covers is the most common mistake.
+   topic the file already covers is the most common mistake. Never add a heading
+   the file already has.
 4. **One fact per line** where facts are listed. Prose where reasoning matters.
 5. **Never delete a fact.** Supersede it. Git keeps the history; the struck line
    keeps the reasoning.
@@ -162,6 +167,8 @@ Worth recording without being asked:
 - a constraint ("no more than X", "one office visit a week")
 - a conclusion reached in conversation
 - **a correction of something you got wrong: these are the most valuable**
+- a rule for working with them, agreed in the chat: into `working-with-me.md` or
+  its topic file, in the same turn
 - anything they say they want remembered
 
 Do **not** write: the content of the conversation, anything undone, or a summary
@@ -185,12 +192,12 @@ Each surface knows which user it serves. Every file has an owner:
 - **`access: closed`**: only the owner sees it. Not listed, not found, not read
   (a gift list, a surprise).
 - **Written in the front matter**, beside `project` and `status`: `owner: <user>`
-  and `access: read | edit | closed`. No `access` means `read`.
+  and `access: read | edit | closed`. No `access` means `edit`.
 - **A file without these fields takes its folder's main file's rule** (else the
-  folder's `README.md`, walking up; else the vault's default owner and `read`).
+  folder's `README.md`, walking up; else the vault's default owner and `edit`).
+  `README.md` and this file are the exception: only the default owner writes them.
   So `projects/partner/partner.md` with `owner: partner` makes the whole folder
-  the partner's, and `projects/people/people.md` with `access: edit` shares every
-  person.
+  the partner's.
 - **Only the owner changes `owner` or `access`.** A new file is born with its
   maker as owner.
 - If you may not write a file, tell your user so and write in one of their own
