@@ -197,6 +197,14 @@ def read_pages(conn, now: int, budget: int | None = None) -> int:
     for c in queue:
         try:
             page = psn.concept(c["id"])
+        except psn.NoGame:
+            # Withdrawn games sit together at the front of the queue (their prices
+            # are stale because the lists dropped them), so they must not count
+            # as the store refusing us. Back of the queue, like any unread page.
+            conn.execute("UPDATE concept SET detail_at = ? WHERE id = ?", (db.now(), c["id"]))
+            conn.commit()
+            time.sleep(PAGE_PAUSE)
+            continue
         except SourceError:
             refused += 1
             if refused >= GIVE_UP_AFTER:

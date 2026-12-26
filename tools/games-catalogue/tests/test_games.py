@@ -64,19 +64,24 @@ check("a game that is free is free", psn.edition_price(page, "EP-D") == (0, 0, N
 LISTED = {None: [f"P{i}" for i in range(10500)], "PS5": [f"P{i}" for i in range(6000)],
           "PS4": [f"P{i}" for i in range(4000, 10500)]}
 asked = []
-def fake_grid(category, offset, platform=None):
+def fake_grid(category, offset, platform=None, size=psn.PAGE):
     rows = LISTED[platform]
-    if offset + psn.PAGE > psn.LIST_LIMIT and len(rows) >= psn.LIST_LIMIT:
+    # The store's rule: offset + size may not pass the limit, however many rows exist.
+    if offset + size > psn.LIST_LIMIT:
         raise psn.SourceError("Incorrect offset/limit")
     asked.append((platform, offset))
-    page = rows[offset:offset + psn.PAGE]
+    page = rows[offset:offset + size]
     return {"products": [{"id": p} for p in page],
-            "pageInfo": {"totalCount": min(len(rows), psn.LIST_LIMIT), "isLast": offset + psn.PAGE >= len(rows)}}
+            "pageInfo": {"totalCount": min(len(rows), psn.LIST_LIMIT), "isLast": offset + size >= len(rows)}}
 real_grid, psn._grid = psn._grid, fake_grid
 got = [r["id"] for r in psn._rows("deals", "products")]
 check("a list at the limit is read one platform at a time, every row once",
       sorted(got) == sorted(LISTED[None]) and len(got) == len(set(got)), (len(got), len(set(got))))
 check("and never asks for a page past the limit", all(p for p, _ in asked[1:]), asked[:3])
+LISTED["PS5"] = [f"P{i}" for i in range(9908)]
+got = [r["id"] for r in psn._rows("ps5 games", "products", "PS5")]
+check("a list just under the limit is read whole: the last page asks only for what fits (9,908 rows)",
+      got == LISTED["PS5"], len(got))
 LISTED["PS5"] = LISTED[None]
 try:
     list(psn._rows(psn.BROWSE, "concepts", "PS5")); split_refused = False
@@ -428,6 +433,28 @@ check("a page that could not be read goes to the back, not to the front of every
 sync.read_pages(conn, T0 + 13 * DAY, budget=50)
 check("once every game has been read, the round starts again with the longest unread",
       set(asked[first + 2:]) >= {"c-dark", "c-hid", "c-only"}, asked[first + 2:])
+
+# Withdrawn games come first in a night's queue; a run of their empty pages is not the
+# store refusing us (ten in a row once stopped a night's sync).
+def withdrawn(cid):
+    raise psn.NoGame("has no game on it")
+psn.concept = withdrawn
+saved, sync.GIVE_UP_AFTER = sync.GIVE_UP_AFTER, 2
+try:
+    n = sync.read_pages(conn, T0 + 14 * DAY, budget=50)
+    check("pages with no game on them never stop the night's read", n == 0)
+except sync.SourceError as e:
+    check("pages with no game on them never stop the night's read", False, e)
+def refusing(cid):
+    raise sync.SourceError("did not answer")
+psn.concept = refusing
+try:
+    sync.read_pages(conn, T0 + 15 * DAY, budget=50)
+    check("a store that refuses page after page still stops it", False)
+except sync.SourceError as e:
+    check("a store that refuses page after page still stops it", "in a row" in str(e), e)
+sync.GIVE_UP_AFTER = saved
+psn.concept = fake_concept
 
 # --- a file made before languages were kept --------------------------------------------
 import sqlite3

@@ -29,6 +29,12 @@ import urllib.parse
 from games.http import SourceError, fetch, fetch_json
 from games.languages import pack
 
+
+class NoGame(SourceError):
+    """The store answered, and the game is not on its page: withdrawn from sale
+    in this store. Not a refusal — the store is working (seen once: ten such
+    pages in a row stopped a night's sync as if the store had shut us out)."""
+
 LOCALE = "en-GB"
 API = "https://web.np.playstation.com/api/graphql/v1/op"
 GRID_HASH = "4ce7d410a4db2c8b635a48c1dcec375906ff63b19dadd87e073f8fd0c0481d35"
@@ -94,10 +100,10 @@ def price_of(pr: dict | None) -> tuple[int, int, int | None] | None:
     return (base if base is not None else final, final, None)
 
 
-def _grid(category: str, offset: int, platform: str | None = None) -> dict:
+def _grid(category: str, offset: int, platform: str | None = None, size: int = PAGE) -> dict:
     q = urllib.parse.urlencode({
         "operationName": "categoryGridRetrieve",
-        "variables": json.dumps({"id": category, "pageArgs": {"size": PAGE, "offset": offset},
+        "variables": json.dumps({"id": category, "pageArgs": {"size": size, "offset": offset},
                                  "sortBy": None, "facetOptions": [],
                                  "filterBy": [f"targetPlatforms:{platform}"] if platform else []},
                                 separators=(",", ":")),
@@ -155,7 +161,13 @@ def _rows(category: str, kind: str, platform: str | None = None):
         if (grid.get("pageInfo") or {}).get("isLast") or not rows:
             return
         offset += PAGE
-        grid = _grid(category, offset, platform)
+        # The cap is on offset + size, not on the rows that exist: with 9,908
+        # PS5 games the page at 9,900 asked for rows to 10,200 and the store
+        # refused the whole list. The last page asks only for what fits.
+        size = min(PAGE, LIST_LIMIT - offset)
+        if size <= 0:
+            return
+        grid = _grid(category, offset, platform, size)
 
 
 def concepts(platform: str):
@@ -247,7 +259,7 @@ def concept(concept_id: str) -> dict:
                 cache.setdefault(k, {}).update(v)
     con = cache.get(f"Concept:{concept_id}")
     if not con:
-        raise SourceError(f"The PlayStation Store's page for game {concept_id} has no game on it")
+        raise NoGame(f"The PlayStation Store's page for game {concept_id} has no game on it")
 
     out: dict = {"name": con.get("name"), "products": [],
                  "default_product": ((con.get("defaultProduct") or {}).get("__ref") or "").removeprefix("Product:") or None}
