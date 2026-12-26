@@ -1,4 +1,4 @@
-"""Google Drive for one account (PRD §5.22): the user's own consent, once, from
+"""Google Drive for one account (docs/design.md): the user's own consent, once, from
 any device; then files go from this server straight into a folder of their
 Drive, at full size, without passing through Claude.
 

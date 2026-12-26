@@ -1,4 +1,4 @@
-"""download end to end against a fake Telegram (PRD §5.10): named messages or a
+"""download end to end against a fake Telegram (docs/design.md §5.10): named messages or a
 stretch of the chat, every file at full size, and for a batch one page and one
 zip that brings every file out byte for byte, so many large originals can go
 anywhere without passing through the chat.

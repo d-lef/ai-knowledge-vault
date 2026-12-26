@@ -225,7 +225,10 @@ name, or an id) and returns its id, so the next call can `send` to it. Basic,
 not a supergroup: it is what the Telegram apps make for a handful of people,
 and Telegram upgrades it on its own if it grows. Someone whose privacy settings
 refuse being added is not an error: the group is made with the rest and the
-answer names who was left out, so Claude can send them an invite link.
+answer names who was left out, with the group's invite link. With
+`invite_text` on `group_create` or `group_members` the link is sent to them in
+a private message: the text, then the link on its own line, nothing added.
+`group_invite` returns a group's link, or sends it to the people named.
 `group_rename`, `group_members` (add or remove), `group_photo` (a picture as
 `send(files=)` takes one) and `group_about` (the description, 255 characters)
 work on a basic group or a supergroup; a channel is refused. Everyone in the
@@ -308,6 +311,7 @@ What protects the account:
 | `folders`, `folder_add`, `folder_remove`, `folder_rename`, `folder_delete` | Manage chat folders |
 | `group_create` | Create a group with a title and members; returns its id, names anyone privacy kept out |
 | `group_rename`, `group_members` | Rename a group; add or remove people |
+| `group_invite` | A group's invite link, returned or sent to named people with a text |
 | `group_photo`, `group_about` | Set a group's photo (from a link or the outbox) or its description |
 
 The connector instructions in `server.py` are part of the design.

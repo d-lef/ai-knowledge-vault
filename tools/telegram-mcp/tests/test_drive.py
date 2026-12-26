@@ -1,4 +1,4 @@
-"""drive_save end to end against a fake Telegram and a fake Google Drive (PRD §5.22):
+"""drive_save end to end against a fake Telegram and a fake Google Drive (docs/design.md):
 the one-time consent link, the code exchanged for a lasting token, then a job that
 copies a stretch of a chat into a Drive folder at full size, skipping what is
 already there, while the tool itself returns at once.

@@ -46,7 +46,12 @@ class FakeTelegram:
         if isinstance(req, functions.messages.AddChatUserRequest):
             if req.user_id.id in self.refuse_add:
                 raise errors.UserPrivacyRestrictedError(request=None)
+        if isinstance(req, functions.messages.ExportChatInviteRequest):
+            return types.ChatInviteExported(link="https://t.me/+abc", admin_id=7, date=T0)
         return None
+
+    async def send_message(self, entity, text):
+        self.calls.append(("send", entity.id, text))
 
     async def kick_participant(self, entity, user):
         self.calls.append(("kick", entity.id, user.id))
@@ -89,6 +94,42 @@ async def test_create_names_who_privacy_kept_out():
     wire(fake)
     out = await tg.group_create("Trip", ["11", "@alex_r"])
     assert "Not added" in out and "“Mom”" in out.split("Not added")[1], out
+
+
+async def test_create_returns_the_link_for_who_privacy_kept_out():
+    fake = FakeTelegram(missing={11})
+    wire(fake)
+    out = await tg.group_create("Trip", ["11", "@alex_r"])
+    assert "https://t.me/+abc" in out and "group_invite" in out, out
+    assert not any(isinstance(c, tuple) and c[0] == "send" for c in fake.calls), fake.calls
+
+
+async def test_create_sends_the_link_when_asked():
+    fake = FakeTelegram(missing={11})
+    wire(fake)
+    out = await tg.group_create("Trip", ["11", "@alex_r"], invite_text="Hi, our trip chat:")
+    assert ("send", 11, "Hi, our trip chat:\nhttps://t.me/+abc") in fake.calls, fake.calls
+    assert not any(isinstance(c, tuple) and c[0] == "send" and c[1] == 12 for c in fake.calls), fake.calls
+    assert "was sent to “Mom”" in out, out
+
+
+async def test_members_sends_the_link_to_the_refused_only():
+    fake = FakeTelegram(refuse_add={12})
+    wire(fake, chat())
+    out = await tg.group_members("Trip", add=["11", "@alex_r"], invite_text="Join us:")
+    assert ("send", 12, "Join us:\nhttps://t.me/+abc") in fake.calls, fake.calls
+    assert not any(isinstance(c, tuple) and c[0] == "send" and c[1] == 11 for c in fake.calls), fake.calls
+    assert "was sent to @alex_r" in out, out
+
+
+async def test_invite_link_alone_or_sent():
+    fake = FakeTelegram()
+    wire(fake, chat())
+    out = await tg.group_invite("Trip")
+    assert "https://t.me/+abc" in out and not any(isinstance(c, tuple) for c in fake.calls), out
+    await refused(tg.group_invite("Trip", send_to=["11"]), "needs `text`")
+    out = await tg.group_invite("Trip", send_to=["11"], text="Hi:")
+    assert ("send", 11, "Hi:\nhttps://t.me/+abc") in fake.calls, fake.calls
 
 
 async def test_create_refuses_a_channel_or_nobody():

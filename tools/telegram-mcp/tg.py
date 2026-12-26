@@ -1853,7 +1853,7 @@ async def download(chat: str, message_ids: list[int] | None, base_url: str,
     return head + more + "\n" + "\n".join(rows), shown
 
 
-# ---------------------------------------------------------------- to Google Drive (PRD §5.22)
+# ---------------------------------------------------------------- to Google Drive (docs/design.md)
 
 DRIVE_CAP = 500             # files per job
 _jobs: dict[str, dict] = {}  # job id -> state; the newest few are kept
@@ -2057,7 +2057,7 @@ def _new_chat(result):
     return chats[0], missing
 
 
-async def group_create(title: str, members: list[str]) -> str:
+async def group_create(title: str, members: list[str], invite_text: str | None = None) -> str:
     c = await client()
     title = title.strip()
     if not title:
@@ -2077,8 +2077,10 @@ async def group_create(title: str, members: list[str]) -> str:
     out = (f"Created the group “{chat.title}”, id {utils.get_peer_id(chat)}, with the user and "
            f"{', '.join(added) or 'nobody else'}. Use that id to send to it.")
     if missing:
+        kept = [p for p in people if p.id in missing]
         out += (f" Not added, because their privacy settings refuse it: "
-                f"{', '.join(names.get(m, str(m)) for m in missing)}. Send them an invite link.")
+                f"{', '.join(names.get(m, str(m)) for m in missing)}.")
+        out += " " + await _invite(chat, kept, invite_text)
     return out
 
 
@@ -2113,12 +2115,12 @@ async def group_rename(chat: str, title: str) -> str:
 
 
 async def group_members(chat: str, add: list[str] | None = None,
-                        remove: list[str] | None = None) -> str:
+                        remove: list[str] | None = None, invite_text: str | None = None) -> str:
     c = await client()
     g = await _group(chat)
     if not (add or remove):
         raise ToolError("Name the people to add or to remove.")
-    done, refused = [], []
+    done, refused, private = [], [], []
     for p in await _people(add or []):
         try:
             if isinstance(g, types.Chat):
@@ -2129,7 +2131,8 @@ async def group_members(chat: str, add: list[str] | None = None,
         except errors.UserAlreadyParticipantError:
             done.append(f"{_label(p)} was already in it")
         except errors.UserPrivacyRestrictedError:
-            refused.append(f"{_label(p)} (privacy settings refuse it: send an invite link)")
+            refused.append(f"{_label(p)} (privacy settings refuse it)")
+            private.append(p)
         except errors.ChatAdminRequiredError:
             refused.append(f"{_label(p)} (only an admin can add people here)")
     for p in await _people(remove or []):
@@ -2143,7 +2146,64 @@ async def group_members(chat: str, add: list[str] | None = None,
     out = f"“{_name(g)}”: " + ("; ".join(done) if done else "nothing changed")
     if refused:
         out += ". Not done: " + "; ".join(refused)
-    return out + "."
+    out += "."
+    if private:
+        out += " " + await _invite(g, private, invite_text)
+    return out
+
+
+async def _link(g) -> str:
+    """The group's invite link. Exporting one keeps the group's old links working."""
+    c = await client()
+    try:
+        r = await c(functions.messages.ExportChatInviteRequest(peer=g))
+    except errors.ChatAdminRequiredError:
+        raise ToolError(f"Only an admin of “{_name(g)}” can make its invite link.")
+    return r.link
+
+
+async def _invite(g, people: list, text: str | None) -> str:
+    """For people who cannot be added: the group's invite link, sent to each of
+    them in a private message when the request came with `text` — the text,
+    then the link on its own line — or only returned."""
+    try:
+        link = await _link(g)
+    except ToolError as e:
+        return str(e) + " Ask the admin for the link."
+    if not text or not text.strip():
+        return (f"The group's invite link: {link} . To send it to them, call group_invite with "
+                f"`send_to` and the text the user agreed to.")
+    return await _send_link(link, people, text.strip())
+
+
+async def _send_link(link: str, people: list, text: str) -> str:
+    c = await client()
+    sent, failed = [], []
+    for p in people:
+        try:
+            await c.send_message(p, f"{text}\n{link}")
+            sent.append(_label(p))
+        except errors.UserPrivacyRestrictedError:
+            failed.append(f"{_label(p)} (their privacy settings refuse messages from non-contacts)")
+        except (errors.PeerFloodError, errors.FloodWaitError):
+            failed.append(f"{_label(p)} (Telegram is limiting new messages from this account now)")
+    out = (f"The invite link {link} was sent to {', '.join(sent)}." if sent
+           else f"The group's invite link: {link} .")
+    if failed:
+        out += " Not sent to: " + "; ".join(failed) + ". The user can pass the link on."
+    return out
+
+
+async def group_invite(chat: str, send_to: list[str] | None = None, text: str | None = None) -> str:
+    g = await _group(chat)
+    if not send_to:
+        return f"“{_name(g)}”: invite link {await _link(g)}"
+    if not text or not text.strip():
+        raise ToolError("Sending the link needs `text`: the words the user agreed to, sent before the link.")
+    people = await _people(send_to)
+    if not people:
+        raise ToolError("Name at least one person to send the link to.")
+    return f"“{_name(g)}”: " + await _send_link(await _link(g), people, text.strip())
 
 
 async def group_photo(chat: str, file: str) -> str:

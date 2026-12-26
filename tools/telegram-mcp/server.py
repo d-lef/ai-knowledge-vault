@@ -375,17 +375,22 @@ async def pin(chat: str, message_id: int, notify: bool = False) -> str:
 
 
 @tool
-async def group_create(title: str, members: list[str]) -> str:
+async def group_create(title: str, members: list[str], invite_text: str | None = None) -> str:
     """Create a new group chat with the user and the people named. Only when the
     user asked for this group.
 
     `title` is the group's name. Each of `members` is an @username, a person's
     exact name in the chat list, or an id from chats. Everyone added sees the
     group at once, and it shows the user as its creator. Returns the new
-    group's id, to send to it. Someone whose privacy settings refuse being
-    added is named in the answer; send them an invite link instead.
+    group's id, to send to it.
+
+    Someone whose privacy settings refuse being added gets the group's invite
+    link instead: with `invite_text` (words the user agreed to, e.g. "Hi, here
+    is our training chat:"), the link is sent to them in a private message, the
+    text and then the link; without it, the link is only returned. Show the user
+    that text before calling, as with any message.
     """
-    return await tg.group_create(title, members)
+    return await tg.group_create(title, members, invite_text)
 
 
 @tool
@@ -396,13 +401,25 @@ async def group_rename(chat: str, title: str) -> str:
 
 @tool
 async def group_members(chat: str, add: list[str] | None = None,
-                        remove: list[str] | None = None) -> str:
+                        remove: list[str] | None = None, invite_text: str | None = None) -> str:
     """Add people to a group or remove them from it. Only when the user asked.
 
     Each name is an @username, a person's exact name in the chat list, or an id
     from chats. Removing usually needs the user to be the group's admin.
+    Someone whose privacy settings refuse being added gets the invite link
+    instead: sent with `invite_text` as in group_create, or only returned.
     """
-    return await tg.group_members(chat, add, remove)
+    return await tg.group_members(chat, add, remove, invite_text)
+
+
+@tool
+async def group_invite(chat: str, send_to: list[str] | None = None, text: str | None = None) -> str:
+    """A group's invite link and, with `send_to` and `text`, the link sent to
+    those people in a private message: the text, then the link. Only when the
+    user asked; show them the text first, as with any message. Making the link
+    usually needs the user to be the group's admin.
+    """
+    return await tg.group_invite(chat, send_to, text)
 
 
 @tool
