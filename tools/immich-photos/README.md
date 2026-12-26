@@ -16,6 +16,11 @@ OAuth is a single passphrase per instance.
 `status`, `search`, `show`, `info`, `similar`, `people`, `places`, `albums`,
 `timeline`, `file_link`. Nothing deletes, moves or edits a photo.
 
+**Photos in the chat.** The person never sees an image that stays inside a tool
+result, and an iPhone's HEIC does not show in the Claude app. So
+`show(full_size=true)` returns each photo as a JPEG at its original resolution,
+for Claude to send on as a file, and `file_link` serves a HEIC photo as a JPEG.
+
 Works with Immich v3 and v4 (search pages by `page` or `cursor`).
 
 ## Run

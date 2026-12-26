@@ -19,7 +19,7 @@ from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
 from mcp.server.fastmcp import FastMCP, Image
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from starlette.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 
 import auth
@@ -32,6 +32,8 @@ logger = logging.getLogger(__name__)
 PORT = int(os.getenv("MCP_PORT", "8087"))
 _HOST = auth.ISSUER.split("://", 1)[-1].rstrip("/")
 MAX_IMAGES = 8
+MAX_FULL = 4                    # full-size photos per call
+FULL_MAX_BYTES = 4_500_000      # an image in a tool result; quality steps down to fit, never the size
 
 provider = auth.PassphraseAuthProvider()
 
@@ -55,8 +57,11 @@ mcp = FastMCP(
         "search by, cities, albums, and how many items each month holds.\n"
         "4. To hand the user or another tool the real file (full photo or video), "
         "use file_link: a link valid for 7 days that opens or downloads the "
-        "original. Each result also carries an open-in-app link "
-        "(the Immich web page for that item).\n"
+        "original. THE USER DOES NOT SEE IMAGES INSIDE A TOOL RESULT: previews "
+        "are for you. To put photos in the chat, call show with full_size=true and "
+        "send the files you receive to the user, or download file_link links in "
+        "your sandbox and send those. The open-in-app link needs a login to the "
+        "Immich web app, so never answer with that link alone.\n"
         "5. These are private family pictures. Use them for what the user asked; "
         "do not put them or links to them anywhere else unless the user asks.\n"
         "6. This connector cannot delete, move or edit anything yet. If asked to, "
@@ -156,10 +161,17 @@ async def search(query: str | None = None, people: list[str] | None = None,
 
 
 @tool
-async def show(asset_ids: list[str], large: bool = True) -> list:
+async def show(asset_ids: list[str], large: bool = True, full_size: bool = False) -> list:
     """See chosen photos (by id): a large preview of each (up to 8) with its
     date, place and people. For a video this is its poster frame; use
-    file_link for the video itself."""
+    file_link for the video itself.
+
+    full_size=true: each photo (up to 4) comes back as a JPEG at its original
+    resolution, iPhone HEIC converted. This is how a photo reaches the user's
+    chat: send the image files you receive to the user. The user never sees
+    images that stay inside a tool result."""
+    if full_size:
+        return await _full_size(asset_ids[:MAX_FULL])
     out: list = []
     got = await immich.gather(*(immich.get(f"/assets/{i}") for i in asset_ids[:MAX_IMAGES]))
     items = [g for g in got if not isinstance(g, Exception)]
@@ -169,6 +181,27 @@ async def show(asset_ids: list[str], large: bool = True) -> list:
     missing = len(asset_ids[:MAX_IMAGES]) - len(items)
     if missing:
         out.append(f"{missing} id(s) not found or not visible to this account.")
+    return out
+
+
+async def _full_size(ids: list[str]) -> list:
+    out: list = []
+    got = await immich.gather(*(immich.get(f"/assets/{i}") for i in ids))
+    for i, a in zip(ids, got):
+        if isinstance(a, Exception):
+            out.append(f"{i}: not found or not visible to this account.")
+            continue
+        if a.get("type") == "VIDEO":
+            out.append(immich.line(a) + "\n  a video: send it as a file from file_link instead.")
+            continue
+        try:
+            data = await immich.full_jpeg(i, FULL_MAX_BYTES)
+        except Exception as e:
+            out.append(f"{immich.line(a)}\n  could not be converted: {type(e).__name__}")
+            continue
+        name = (a.get("originalFileName") or i).rsplit(".", 1)[0] + ".jpg"
+        out.append(f"[{i}] {name} · {len(data) / 1e6:.1f} MB JPEG, original resolution: send this image to the user as a file")
+        out.append(Image(data=data, format="jpeg"))
     return out
 
 
@@ -269,11 +302,14 @@ async def timeline(year: int | None = None) -> str:
 @tool
 async def file_link(asset_ids: list[str]) -> str:
     """Links to the original files (full-size photo, full video), valid 7
-    days, that open in a browser or can be downloaded by a script."""
+    days, that open in a browser or can be downloaded by a script. An iPhone
+    HEIC photo is served as a full-resolution JPEG."""
     out = []
     for i in asset_ids[:50]:
         a = await immich.get(f"/assets/{i}")
-        out.append(f"{immich.line(a)}\n  {immich.make_link(i, a.get('originalFileName') or i)}")
+        jpeg = immich.needs_jpeg(a.get("originalMimeType"))
+        out.append(immich.line(a) + (" · full resolution, as JPEG" if jpeg else "")
+                   + f"\n  {immich.make_link(i, a.get('originalFileName') or i, jpeg)}")
     return "\n".join(out)
 
 
@@ -312,6 +348,13 @@ async def files(request: Request):
     asset = immich.link_asset(request.path_params["token"])
     if not asset:
         return HTMLResponse("Not found, or expired.", status_code=404, media_type="text/plain")
+    if immich.link_is_jpeg(request.path_params["token"]):
+        try:
+            data = await immich.full_jpeg(asset)
+            return Response(data, media_type="image/jpeg",
+                            headers={"content-disposition": f'inline; filename="{request.path_params["name"]}"'})
+        except Exception as e:                  # a file that will not convert still goes out as it is
+            logger.warning("photo link: could not convert %s: %s", asset, type(e).__name__)
     r = await immich.stream_original(asset)
     headers = {k: v for k, v in r.headers.items()
                if k.lower() in ("content-type", "content-length", "last-modified")}

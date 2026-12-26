@@ -104,7 +104,7 @@ def line(a: dict) -> str:
     ex = a.get("exifInfo") or {}
     place = ", ".join(x for x in (ex.get("city"), ex.get("country")) if x)
     people = ", ".join(p["name"] for p in (a.get("people") or []) if p.get("name"))
-    kind = "video " + (a.get("duration") or "").split(".")[0] if a.get("type") == "VIDEO" else "photo"
+    kind = "video " + duration(a.get("duration")) if a.get("type") == "VIDEO" else "photo"
     bits = [a["id"], _date(a), kind]
     if place:
         bits.append(place)
@@ -114,6 +114,14 @@ def line(a: dict) -> str:
         bits.append(f'"{ex["description"][:80]}"')
     bits.append(a.get("originalFileName", ""))
     return " · ".join(bits)
+
+
+def duration(d) -> str:
+    """A video's length as Immich gives it: "0:00:12.000" (v2) or milliseconds (v3)."""
+    if isinstance(d, (int, float)):
+        s = int(d) // 1000
+        return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}"
+    return str(d or "").split(".")[0]
 
 
 def web_link(asset_id: str) -> str:
@@ -222,10 +230,12 @@ def _links() -> dict:
     return {k: v for k, v in d.items() if v["expires"] > now}
 
 
-def make_link(asset_id: str, name: str) -> str:
+def make_link(asset_id: str, name: str, jpeg: bool = False) -> str:
     d = _links()
     token = secrets.token_urlsafe(24)
-    d[token] = {"asset": asset_id, "expires": time.time() + LINK_TTL}
+    d[token] = {"asset": asset_id, "expires": time.time() + LINK_TTL, "jpeg": jpeg}
+    if jpeg:
+        name = name.rsplit(".", 1)[0] + ".jpg"
     DATA.mkdir(parents=True, exist_ok=True)
     _links_file().write_text(json.dumps(d))
     safe = "".join(c if c.isalnum() or c in "._-" else "_" for c in name) or "file"
@@ -235,6 +245,58 @@ def make_link(asset_id: str, name: str) -> str:
 def link_asset(token: str) -> str | None:
     v = _links().get(token)
     return v["asset"] if v else None
+
+
+def link_is_jpeg(token: str) -> bool:
+    return bool((_links().get(token) or {}).get("jpeg"))
+
+
+# ---------------------------------------------------------------- full size, as JPEG
+
+# An iPhone's HEIC is not shown in the Claude app, so a picture for the user is
+# a JPEG at the original resolution. Immich makes full-size JPEGs only if its
+# full-size setting is on, so the original is converted here.
+CONVERTIBLE = {"image/heic", "image/heif", "image/avif", "image/tiff", "image/dng", "image/x-adobe-dng"}
+
+
+async def original(asset_id: str) -> tuple[bytes, str]:
+    r = await client().get(f"/assets/{asset_id}/original")
+    r.raise_for_status()
+    return r.content, r.headers.get("content-type", "application/octet-stream").split(";")[0]
+
+
+def to_jpeg(data: bytes, max_bytes: int | None = None) -> bytes:
+    """A photo as a JPEG at full resolution, upright. With max_bytes, the
+    quality steps down until it fits; the size in pixels never does."""
+    import io
+
+    from PIL import Image, ImageOps
+    try:
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+    except ImportError:
+        pass
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+    if img.mode not in ("RGB", "L"):
+        img = img.convert("RGB")
+    for q in (92, 85, 78, 70, 60):
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=q, optimize=True)
+        if not max_bytes or out.tell() <= max_bytes:
+            return out.getvalue()
+    return out.getvalue()
+
+
+async def full_jpeg(asset_id: str, max_bytes: int | None = None) -> bytes:
+    """One photo at full resolution as something every phone shows."""
+    data, mime = await original(asset_id)
+    if mime == "image/jpeg" and (not max_bytes or len(data) <= max_bytes):
+        return data
+    return await asyncio.to_thread(to_jpeg, data, max_bytes)
+
+
+def needs_jpeg(mime: str | None) -> bool:
+    return (mime or "") in CONVERTIBLE
 
 
 async def stream_original(asset_id: str):

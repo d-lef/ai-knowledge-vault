@@ -4,3 +4,5 @@ uvicorn[standard]==0.40.0
 httpx==0.28.1
 python-dotenv
 python-multipart
+pillow
+pillow-heif

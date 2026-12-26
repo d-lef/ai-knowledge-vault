@@ -2,6 +2,7 @@
 Run: .venv/bin/python tests/test_tools.py"""
 
 import asyncio
+import io
 import json
 import os
 import sys
@@ -10,16 +11,26 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("MCP_DATA_DIR", "/tmp/immich-mcp-test")
 
 import httpx  # noqa: E402
+import PIL.Image  # noqa: E402
+import pillow_heif  # noqa: E402
+
+from starlette.testclient import TestClient  # noqa: E402
 
 import immich  # noqa: E402
 import server  # noqa: E402
 
 A1 = {"id": "a1", "type": "IMAGE", "localDateTime": "2025-07-03T10:00:00.000Z",
-      "originalFileName": "IMG_1.HEIC", "originalMimeType": "image/heic",
+      "originalFileName": "IMG_1.JPG", "originalMimeType": "image/jpeg",
       "exifInfo": {"city": "Lisbon", "country": "Portugal", "latitude": 45.25, "longitude": 19.84},
       "people": [{"id": "p1", "name": "Rex"}], "owner": {"name": "Alex"}}
-A2 = {"id": "a2", "type": "VIDEO", "duration": "0:00:12.000", "localDateTime": "2025-07-04T11:00:00.000Z",
+A2 = {"id": "a2", "type": "VIDEO", "duration": 12000, "localDateTime": "2025-07-04T11:00:00.000Z",
       "originalFileName": "IMG_2.MOV", "exifInfo": {}, "people": []}
+A3 = {"id": "a3", "type": "IMAGE", "localDateTime": "2025-07-05T10:00:00.000Z", "originalFileName": "IMG_3.HEIC",
+      "originalMimeType": "image/heic", "exifInfo": {}, "people": []}
+pillow_heif.register_heif_opener()
+_b = io.BytesIO()
+PIL.Image.new("RGB", (400, 300), (10, 200, 90)).save(_b, "HEIF")
+HEIC = _b.getvalue()
 seen: list[tuple[str, str, dict]] = []
 
 
@@ -43,6 +54,8 @@ def handler(req: httpx.Request) -> httpx.Response:
         return j({"assets": 42})
     if p in ("/search/smart", "/search/metadata"):
         return j({"assets": {"items": [A1, A2], "total": 2, "count": 2, "nextPage": "2"}})
+    if p in ("/assets/a3", "/assets/a3/original"):
+        return j(A3) if p.endswith("a3") else httpx.Response(200, content=HEIC, headers={"content-type": "image/heic"})
     if p == "/assets/a1":
         return j(A1)
     if p == "/assets/a2":
@@ -115,6 +128,23 @@ async def main():
     token = url.split("/files/")[1].split("/")[0]
     assert immich.link_asset(token) == "a1"
     assert immich.link_asset("nope") is None
+
+    # A video's length in milliseconds (Immich v3) reads as a time, not a crash.
+    assert "video 0:00:12" in text(await server.search(query="anything", previews=0))
+
+    # A photo for the user: a JPEG at the original resolution; a video goes as a link.
+    out = await server.show(["a3", "a2"], full_size=True)
+    imgs = [x for x in out if isinstance(x, server.Image)]
+    got = PIL.Image.open(io.BytesIO(imgs[0].data))
+    assert len(imgs) == 1 and got.format == "JPEG" and got.size == (400, 300), text(out)
+    assert "a video: send it as a file" in text(out), text(out)
+
+    # A HEIC photo's link serves a full-resolution JPEG.
+    url = (await server.file_link(["a3"])).split()[-1]
+    assert url.endswith("/IMG_3.jpg"), url
+    r = TestClient(server.app).get("/files/" + url.split("/files/")[1])
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg", r.status_code
+    assert PIL.Image.open(io.BytesIO(r.content)).size == (400, 300)
 
     # A failing Immich comes back as text, not an exception.
     bad = await server.info("zzz")
